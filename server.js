@@ -441,7 +441,7 @@ function resolveConfirm(r) {
   const role = roleOf(r, acc);
   if (role === 'prince' && !r.sec.princeUsed[acc]) {
     r.sec.princeUsed[acc] = true; r.revealed[acc] = 'prince';
-    pushNews(r, head + nameOf(r, acc) + ' คือเจ้าชาย! เปิดตัวและรอดชีวิตจากการโหวตครั้งนี้');
+    pushNews(r, head + nameOf(r, acc) + ' คือเจ้าชาย (Prince)! เปิดตัวและรอดชีวิตจากการโหวตครั้งนี้');
     return;
   }
   kill(r, acc, 'vote');
@@ -462,7 +462,7 @@ const okAlive = (r, x) => !!x && alive(r).includes(x);
 /* returns an error string, or null on success */
 function act(r, me, b) {
   const t = b.type, isMod = r.mod === me.id;
-  if (MOD_ONLY.has(t) && !isMod) return 'ทำได้เฉพาะผู้ดำเนินเกม';
+  if (MOD_ONLY.has(t) && !isMod) return 'ทำได้เฉพาะModerator';
   const pend = r.sec.pendingHunters[0] || null;
   switch (t) {
     case 'ready':
@@ -470,7 +470,7 @@ function act(r, me, b) {
       me.ready = true; return null;
     case 'leave':
       if (r.phase !== 'lobby') return 'ออกจากห้องได้เฉพาะตอนรอผู้เล่น';
-      if (isMod) return 'ผู้ดำเนินเกมต้องโอนหน้าที่ให้คนอื่นก่อนออก';
+      if (isMod) return 'Moderatorต้องโอนหน้าที่ให้คนอื่นก่อนออก';
       delete r.people[me.id]; closeConns(r.code, me.id, 'left'); return null;
     case 'cfg': {
       if (r.phase !== 'lobby') return NO;
@@ -586,7 +586,7 @@ function act(r, me, b) {
     }
     case 'abortvote':
       if (!r.vote) return NO;
-      pushNews(r, 'ผู้ดำเนินเกมยกเลิกการโหวตรอบนี้'); r.vote = null; r.phase = 'day'; r.timerEnd = 0; return null;
+      pushNews(r, 'Moderatorยกเลิกการโหวตรอบนี้'); r.vote = null; r.phase = 'day'; r.timerEnd = 0; return null;
     case 'shoot': {
       if (!pend) return NO;
       if (me.id !== pend && !isMod) return 'เป็นสิทธิ์ของนายพราน';
