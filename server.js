@@ -92,7 +92,7 @@ const nameOf = (r, id) => (r.people[id] && r.people[id].name) || 'ผู้เ�
 const rn = (k) => (ROLES[k] ? ROLES[k].en + ' (' + ROLES[k].th + ')' : k);
 const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
 const lg = (r, k, t) => { const l = r.sec.log; l.push({ r: r.round, k, t }); if (l.length > 600) l.shift(); }; // recap log: n = night, d = day, x = death
-const pushNews = (r, t) => { r.news.push({ r: r.round, t }); r.news = r.news.slice(-40); lg(r, 'd', t); };
+const pushNews = (r, t, k) => { r.news.push({ r: r.round, t, k: k || null }); r.news = r.news.slice(-40); lg(r, 'd', t); }; // k: death | calm | expelled | muted | info (shown on the morning card)
 const notice = (r, id, t) => { const l = (r.sec.notices[id] = r.sec.notices[id] || []); l.push({ r: r.round, t }); if (l.length > 30) l.shift(); };
 const alertP = (r, id, t) => { notice(r, id, t); (r.sec.alerts[id] = r.sec.alerts[id] || []).push(t); }; // private note + full-screen alert that must be acknowledged
 const weight = (r, id) => (roleOf(r, id) === 'mayor' ? 2 : 1);
@@ -373,7 +373,7 @@ function kill(r, id, cause) {
   alive(r).forEach((d) => { if (roleOf(r, d) === 'doppelganger' && s.copy[d] === id) assume(r, d, role); });
   if (s.lovers.includes(id)) {
     const o = s.lovers.find((x) => x !== id);
-    if (o && !r.dead.includes(o)) { kill(r, o, 'love'); pushNews(r, nameOf(r, o) + ' ตรอมใจตายตามคู่รัก'); }
+    if (o && !r.dead.includes(o)) { kill(r, o, 'love'); pushNews(r, nameOf(r, o) + ' ตรอมใจตายตามคู่รัก', 'death'); }
   }
   return true;
 }
@@ -517,18 +517,18 @@ function resolveNight(r) {
     lg(r, 'x', nameOf(r, c.t) + ' ถูกชักชวนเข้าลัทธิสำเร็จ');
     alertP(r, c.t, 'คุณถูกชักชวนเข้าลัทธิของ ' + nameOf(r, c.id) + ' คุณเป็นฝ่ายลัทธิแล้ว สมาชิก: ' + members.filter((y) => y !== c.t).map((y) => nameOf(r, y)).join(', '));
   });
-  if (punish) pushNews(r, nm(punish) + ' ถูก Mason ลงโทษเพราะละเมิดกฎ เสียชีวิตและแพ้เกมทันที');
-  pushNews(r, died.length ? 'เช้านี้พบว่า ' + died.map((d) => nameOf(r, d)).join(' และ ') + ' เสียชีวิตในคืนที่ผ่านมา' : 'คืนที่ผ่านมาสงบ ไม่มีใครเสียชีวิต');
-  if (r.muted.length) pushNews(r, nameOf(r, r.muted[0]) + ' ถูกใบ้ในวันนี้ พูดไม่ได้');
-  if (r.expelled.length) pushNews(r, nameOf(r, r.expelled[0]) + ' ถูกขับออกจากหมู่บ้านในวันนี้ ไม่มีสิทธิ์โหวตและไม่ถูกโหวต');
+  if (punish) pushNews(r, nm(punish) + ' ถูก Mason ลงโทษเพราะละเมิดกฎ เสียชีวิตและแพ้เกมทันที', 'death');
+  pushNews(r, died.length ? 'เช้านี้พบว่า ' + died.map((d) => nameOf(r, d)).join(' และ ') + ' เสียชีวิตในคืนที่ผ่านมา' : 'คืนที่ผ่านมาสงบ ไม่มีใครเสียชีวิต', died.length ? 'death' : 'calm');
+  if (r.muted.length) pushNews(r, nameOf(r, r.muted[0]) + ' ถูกใบ้ในวันนี้ พูดไม่ได้', 'muted');
+  if (r.expelled.length) pushNews(r, nameOf(r, r.expelled[0]) + ' ถูกขับออกจากหมู่บ้านในวันนี้ ไม่มีสิทธิ์โหวตและไม่ถูกโหวต', 'expelled');
   checkEnd(r);
 }
 function shoot(r, target) {
   const hid = r.sec.pendingHunters.shift();
   if (target && !r.dead.includes(target)) {
     kill(r, target, 'shot');
-    pushNews(r, nameOf(r, hid) + ' ยิงพา ' + nameOf(r, target) + ' ไปด้วย');
-  } else pushNews(r, nameOf(r, hid) + ' ไม่ได้ยิงใคร');
+    pushNews(r, nameOf(r, hid) + ' ยิงพา ' + nameOf(r, target) + ' ไปด้วย', 'death');
+  } else pushNews(r, nameOf(r, hid) + ' ไม่ได้ยิงใคร', 'info');
   checkEnd(r);
 }
 
@@ -537,7 +537,7 @@ function applyBites(r) {
   const ids = Object.keys(r.sec.bitten);
   r.sec.bitten = {};
   const died = ids.filter((id) => kill(r, id, 'bite'));
-  if (died.length) pushNews(r, died.map((d) => nameOf(r, d)).join(' และ ') + ' ถูกแวมไพร์กัดและสิ้นใจ');
+  if (died.length) pushNews(r, died.map((d) => nameOf(r, d)).join(' และ ') + ' ถูกแวมไพร์กัดและสิ้นใจ', 'death');
   checkEnd(r);
 }
 
@@ -619,7 +619,7 @@ function resolveConfirmCore(r) {
     return;
   }
   kill(r, acc, 'vote');
-  pushNews(r, head + nameOf(r, acc) + ' ถูกประหาร');
+  pushNews(r, head + nameOf(r, acc) + ' ถูกประหาร', 'death');
   if (role === 'tanner' && teamOf(r, acc) === 'tanner') return endGame(r, 'tanner', acc);
   checkEnd(r);
 }
@@ -767,7 +767,7 @@ function act(r, me, b) {
       openVote(r); return null;
     case 'noexec':
       if (r.phase !== 'day' || pend) return NO;
-      pushNews(r, 'วันนี้ไม่มีใครถูกประหาร'); r.phase = 'dusk'; r.timerEnd = 0; applyBites(r); return null;
+      pushNews(r, 'วันนี้ไม่มีใครถูกประหาร', 'calm'); r.phase = 'dusk'; r.timerEnd = 0; applyBites(r); return null;
     case 'vote': {
       if (r.phase !== 'vote' || !r.vote || !alive(r).includes(me.id)) return NO;
       if (r.expelled.includes(me.id)) return 'คุณถูกขับออกจากหมู่บ้านวันนี้ โหวตไม่ได้';
