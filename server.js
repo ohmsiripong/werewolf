@@ -225,7 +225,12 @@ function view(r, me) {
     hunter: { pending: !!pend, me: pend === me.id },
     cfgErr: r.phase === 'lobby' ? cfgError(r) : null
   };
-  if (r.phase === 'ended') v.recap = r.sec.log;
+  v.announced = !(r.phase === 'ended' && r.announced === false);
+  if (!v.announced) {
+    v.announceIn = Math.max(0, (r.announceBy || 0) - Date.now());
+    if (!isMod) { v.winner = null; v.winners = []; v.revealed = {}; }
+  }
+  if (r.phase === 'ended' && v.announced) v.recap = r.sec.log;
   if (r.vote) {
     const q = r.vote;
     const elig = confirmEligible(r);
@@ -317,6 +322,7 @@ function endGame(r, faction, soloId) {
   r.winners = r.winners.filter((id) => !r.sec.punished.includes(id)); // someone punished by the Masons loses even if their side wins
   lg(r, 'x', 'เกมจบ: ' + ({ village: 'ชาวบ้านชนะ', wolf: 'ฝ่ายหมาป่าชนะ', tanner: 'Tanner ชนะ', lovers: 'คู่รักชนะ', vampire: 'ฝ่ายแวมไพร์ชนะ', cult: 'ฝ่ายลัทธิชนะ' }[faction] || faction));
   r.phase = 'ended'; r.timerEnd = 0; r.vote = null; r.revealed = allRoles(r);
+  r.announced = false; r.announceBy = Date.now() + 15000; // the result is held back until the Moderator announces it (or 15 s pass)
 }
 /* Win engine. Priority: lovers (last two standing) > cult > vampire > wolf > village. The Tanner wins at execution time.
    Lovers from different teams form their own faction and are counted in none of the other factions. */
@@ -728,6 +734,10 @@ function act(r, me, b) {
       }
       return null;
     }
+    case 'announce':
+      if (r.phase !== 'ended' || r.announced !== false) return null;
+      if (!isMod && Date.now() < (r.announceBy || 0)) return NO;
+      r.announced = true; return null;
     case 'ack':
       if (!(r.sec.alerts[me.id] || []).length) return NO;
       r.sec.alerts[me.id].shift(); return null;

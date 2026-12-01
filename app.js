@@ -109,6 +109,7 @@ var creds = null, code = '', es = null, offset = 0, conn = 'idle', landMsg = '';
 var POWER = { villager: 1, seer: 7, mystic: 9, apprentice: 4, bodyguard: 3, witch: 4, hunter: 3, mason: 2, lycan: -1, diseased: 3, prince: 3, idiot: 1, mayor: 2, toughguy: 3, spellcaster: 3,
   cursed: -2, cupid: 0, oldhag: 3, doppelganger: 1, drunk: 1, ghost: 2, wolf: -6, wolfcub: -8, wolfman: -7, minion: -3, vampire: -7, cultleader: -7, tanner: -2 };
 var TABS = [['village', '🏡', 'ชาวบ้าน'], ['wolf', '🐺', 'หมาป่า'], ['vampire', '🩸', 'แวมไพร์'], ['cult', '🔮', 'ลัทธิ'], ['free', '⭐', 'อิสระ']];
+var nightOpen = false, nightTimer = null, ghostShow = false, ghostTimer = null, prevAnn = null, annTimer = null, endAnim = false;
 var lobbyTab = 'village', evSeen = -1, evAnimated = -1, fxUntil = 0, prevPhase = null, fxOn = true;
 try { fxOn = localStorage.getItem('ww:fx') !== '0'; } catch (e) { /* storage blocked */ }
 function fmtP(n) { return n > 0 ? '+' + n : n < 0 ? '−' + Math.abs(n) : '0'; }
@@ -279,13 +280,13 @@ function timerHtml() { return V.timerEnd > 0 ? '<div class="timer" id="timer" da
 function cardSection() {
   if (!V.myRole) return '<div class="panel center dim">กำลังรอการ์ดจากModerator…</div>';
   if (!showCard) return '<button class="cardback" data-a="flip">' + moonSvg(88) + '<span>แตะเพื่อเปิดดูการ์ดของคุณ</span><small>ระวังคนข้างๆ แอบมอง</small></button>';
-  return '<div class="stack">' + roleCard(V.myRole.role, { mates: V.myRole.mates, was: V.myRole.was, team: V.myRole.team }) + '<button class="btn ghost" data-a="flip">ซ่อนการ์ด</button></div>';
+  return '<div class="stack">' + roleCard(V.myRole.role, { mates: V.myRole.mates, was: V.myRole.was, team: V.myRole.team }) + '<button class="btn ghost" data-a="flip">ซ่อนการ์ด (ซ่อนเองใน ' + (V.phase === 'deal' ? 15 : 8) + ' วินาที)</button></div>';
 }
 function meChip() {
   if (!V.myRole) return '';
-  return '<div class="me"><span class="dim">คุณคือ</span> <b>' + rn(V.myRole.role) + '</b>' + (isDead(V.me.id) ? ' <span class="chip">ตายแล้ว</span>' : '') + '</div>';
+  return isDead(V.me.id) ? '<div class="me"><span class="chip">ตายแล้ว</span></div>' : '';
 }
-function myCard() { return '<section class="panel">' + meChip() + (V.myLover ? '<p class="dim">💘 คู่รักของคุณคือ ' + esc(pname(V.myLover)) + (isDead(V.myLover) ? ' (ตายแล้ว)' : '') + '</p>' : '') + (V.myCopy ? '<p class="dim">คุณเลียนแบบ ' + esc(pname(V.myCopy)) + '</p>' : '') + (showCard ? cardSection() : '<button class="btn ghost" data-a="flip">ลืมบทบาท? เปิดดูการ์ด</button>') + '</section>'; }
+function myCard() { return '<section class="panel">' + meChip() + (V.myLover ? '<p class="dim">💘 คู่รักของคุณคือ ' + esc(pname(V.myLover)) + (isDead(V.myLover) ? ' (ตายแล้ว)' : '') + '</p>' : '') + (V.myCopy ? '<p class="dim">คุณเลียนแบบ ' + esc(pname(V.myCopy)) + '</p>' : '') + (showCard ? cardSection() : '<button class="btn ghost" data-a="flip">🔒 ดูบทบาทของฉัน</button>') + '</section>'; }
 function roomBox() {
   return '<section class="panel center"><p class="dim">รหัสห้อง</p><div class="code">' + esc(V.code) + '</div><code class="link">' + esc(roomLink()) + '</code><button class="btn ghost" data-a="copy">คัดลอกลิงก์ชวนเพื่อน</button></section>';
 }
@@ -305,13 +306,61 @@ function pickList(ids, o) {
   }).join('') + '</div>';
 }
 function goBtn(label, a, ok, cls) { return '<button class="btn' + (cls ? ' ' + cls : ' pin') + '" data-a="' + a + '"' + (ok ? '' : ' disabled') + '>' + label + '</button>'; }
+var ENDT = {
+  village: { icon: '☀️', sub: 'หมู่บ้านปลอดภัยแล้ว' }, wolf: { icon: '🐺', sub: 'ค่ำคืนนี้เป็นของฝูงหมาป่า' }, vampire: { icon: '🩸', sub: 'แวมไพร์ครองหมู่บ้าน' },
+  cult: { icon: '🔮', sub: 'ทุกคนเป็นสมาชิกลัทธิ' }, lovers: { icon: '💞', sub: 'ความรักชนะทุกสิ่ง' }, tanner: { icon: '👞', sub: 'ตายอย่างที่ตั้งใจไว้' }
+};
+function endWait() {
+  var last = (V.news || []).slice(-1)[0], sec = Math.ceil((V.announceIn || 0) / 1000);
+  if (!annTimer) annTimer = setTimeout(function () { annTimer = null; if (V && V.phase === 'ended' && V.announced === false) act('announce'); }, (V.announceIn || 0) + 300);
+  return '<section class="panel center endwait"><div class="moonpulse">' + moonSvg(72) + '</div><h2>เกมจบแล้ว...</h2>' + (last ? '<p class="lead">' + esc(last.t) + '</p>' : '') +
+    (V.me.isMod ? '<p class="dim">พร้อมเมื่อไหร่กดประกาศผล (ถ้าไม่กด ระบบประกาศเองใน ' + sec + ' วินาที)</p><button class="btn" data-a="announce">📣 ประกาศผล</button>' : '<p class="dim">รอ Moderator ประกาศผล…</p>') + '</section>';
+}
+function highlights() {
+  var l = V.recap || [], pats = ['ตรอมใจ', 'กลายเป็น', 'ยิงพา', 'ถูก Mason', 'ถูกแวมไพร์กัด', 'ถูกประหาร', 'เสียชีวิต'], out = [];
+  pats.forEach(function (p) {
+    if (out.length >= 3) return;
+    var hit = l.filter(function (x) { return x.t.indexOf(p) > -1 && out.indexOf(x) < 0; })[0];
+    if (hit) out.push(hit);
+  });
+  if (!out.length) return '';
+  return '<section class="panel"><h2>จุดพลิกเกม</h2><ul class="evl hl">' + out.map(function (x) { return '<li><span>⚡</span><b>รอบ ' + x.r + ': ' + esc(x.t) + '</b></li>'; }).join('') + '</ul></section>';
+}
 function endPanel() {
-  var w = V.winner, ws = V.winners || [];
-  var h = '<section class="panel center"><h2>' + (WINTH[w] || 'จบเกม') + '</h2><p class="lead">รอบทั้งหมด ' + V.round + ' คืน · โหวตไม่ผ่าน ' + V.stats.failedVotes + ' ครั้ง (จากโหวต ' + V.stats.votes + ' ครั้ง)</p></section>';
-  var mine = V.myRole ? (ws.indexOf(V.me.id) > -1 ? 'ทีมคุณชนะ 🎉' : 'ทีมคุณแพ้') : '';
-  if (mine) h += '<section class="panel center"><p class="lead">' + mine + '</p></section>';
-  h += '<section class="panel"><h2>ผู้ชนะ</h2><div class="stack">' + (ws.length ? ws.map(function (id) { return '<div class="pc">' + av(id) + '<span class="pn">' + esc(pname(id)) + '</span>' + (V.revealed[id] ? chip(V.revealed[id]) : '') + '</div>'; }).join('') : '<p class="dim">-</p>') + '</div></section>';
-  return h + '<section class="panel"><h2>เปิดไพ่ทั้งโต๊ะ</h2>' + board(false) + '</section>' + recapPanel();
+  if (V.announced === false) return endWait();
+  var w = V.winner, ws = V.winners || [], T = ENDT[w] || ENDT.village;
+  var anim = !endAnim; endAnim = true;
+  var base = Math.max(0, fxUntil - Date.now()) / 1000;
+  var h = '<section class="panel center winbanner ' + w + (anim ? ' pop' : '') + '" style="' + (anim ? 'animation-delay:' + base.toFixed(2) + 's' : '') + '"><div class="wbi">' + T.icon + '</div><h1>' + (WINTH[w] || 'จบเกม') + '</h1><p class="lead">' + T.sub + '</p><p class="dim">รอบทั้งหมด ' + V.round + ' คืน · โหวตไม่ผ่าน ' + V.stats.failedVotes + ' ครั้ง (จากโหวต ' + V.stats.votes + ' ครั้ง)</p></section>';
+  if (V.myRole) { var won = ws.indexOf(V.me.id) > -1; h += '<section class="panel center mine ' + (won ? 'win' : 'lose') + '"><b>' + (won ? '🎉 ทีมคุณชนะ!' : 'ทีมคุณแพ้ครั้งนี้') + '</b></section>'; }
+  h += '<section class="panel"><h2>เปิดไพ่ทั้งโต๊ะ</h2><div class="flips">' + order().map(function (id, i) {
+    var win = ws.indexOf(id) > -1, st = anim ? ' style="animation-delay:' + (base + 0.6 + i * 0.4).toFixed(2) + 's"' : '';
+    return '<div class="fc ' + (win ? 'win' : 'lose') + (isDead(id) ? ' dead' : '') + (anim ? ' flip' : '') + '"' + st + '><div class="fh">' + av(id) + '<span class="pn">' + esc(pname(id)) + '</span>' + (win ? '<span class="crown">👑</span>' : '') + '</div>' + (V.revealed[id] ? chip(V.revealed[id]) : '') + '</div>';
+  }).join('') + '</div></section>';
+  return h + highlights() + recapPanel();
+}
+function endScene(w) {
+  var i, o = '';
+  if (w === 'village') { o += '<div class="ef-sun"></div>'; for (i = 0; i < 22; i++) o += '<i class="cf" style="--x:' + (4 + i * 4.3) + '%;--d:' + ((i % 7) * 0.25).toFixed(2) + 's;--c:' + ['#ffd24a', '#ff7a59', '#6fd08c', '#6ab0ff', '#ff8fd0'][i % 5] + '"></i>'; }
+  else if (w === 'wolf') o += '<div class="ef-rmoon"></div><svg class="ef-claw" viewBox="0 0 200 200"><path d="M40 20 L120 190"/><path d="M80 10 L160 180"/><path d="M120 5 L195 170"/></svg>';
+  else if (w === 'vampire') for (i = 0; i < 7; i++) o += '<svg class="bat" viewBox="0 0 60 30" style="--y:' + (8 + i * 11) + '%;--d:' + (i * 0.35).toFixed(2) + 's"><path d="M30 8 Q22 0 8 4 Q14 10 10 20 Q20 14 26 26 L30 18 L34 26 Q40 14 50 20 Q46 10 52 4 Q38 0 30 8Z"/></svg>';
+  else if (w === 'cult') o += '<svg class="ef-eye" viewBox="0 0 200 120"><path d="M10 60 Q100 -20 190 60 Q100 140 10 60Z"/><circle cx="100" cy="60" r="26"/><circle cx="100" cy="60" r="10"/></svg>';
+  else if (w === 'lovers') for (i = 0; i < 16; i++) o += '<i class="ht" style="--x:' + (6 + i * 5.8) + '%;--d:' + ((i % 6) * 0.3).toFixed(2) + 's">' + (i % 3 ? '💗' : '💖') + '</i>';
+  else if (w === 'tanner') o += '<div class="ef-sign"><i></i><b>ช่างฟอกหนัง</b></div>';
+  return o;
+}
+function playEndFx(w) {
+  if (!fxOn) return;
+  try { if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return; } catch (e) { /* ignore */ }
+  var old = $('endfx'); if (old) old.remove();
+  var d = document.createElement('div');
+  d.id = 'endfx'; d.className = 'endfx w-' + w;
+  d.innerHTML = '<div class="ef-count"><span>3</span><span>2</span><span>1</span></div><div class="ef-scene">' + endScene(w) + '</div><div class="ef-title"><small>ผู้ชนะคือ</small><h1>' + esc(WINTH[w] || 'จบเกม') + '</h1></div>';
+  d.onclick = function () { d.remove(); };
+  document.body.appendChild(d);
+  fxUntil = Date.now() + 6300;
+  try { navigator.vibrate && navigator.vibrate([90, 70, 90, 70, 90, 120, 420]); } catch (e) { /* unsupported */ }
+  setTimeout(function () { if (d.parentNode) d.remove(); }, 6300);
 }
 
 /* ---------- player views ---------- */
@@ -347,6 +396,10 @@ function confirmView() {
 function sleepPanel(dead) {
   return '<section class="panel center"><div class="moonpulse">' + moonSvg(96) + '</div><h2>' + (dead ? 'คุณตายแล้ว' : 'หลับตาลง') + '</h2><p class="dim">' + (dead ? 'ดูเงียบๆ ห้ามส่งสัญญาณใดๆ' : 'คืนนี้บทบาทของคุณไม่มีหน้าที่ รอรุ่งสาง อย่าแสดงท่าทีให้ใครจับได้') + '</p></section>' + noticePanel() + myCard();
 }
+function nightCover() {
+  return '<section class="panel center cover"><div class="moonpulse">' + moonSvg(80) + '</div><h2>ถึงตาคุณแล้ว</h2><p class="dim">แตะเพื่อเปิดหน้าจอ ระวังคนข้างๆ แอบมอง</p><button class="btn" data-a="nightopen">แตะเพื่อเปิด</button></section>';
+}
+function armNight() { clearTimeout(nightTimer); nightTimer = setTimeout(function () { nightOpen = false; render(); }, 20000); }
 function playerNight() {
   var mn = V.myNight, me = V.me.id, h = '<section class="panel">', others = alive().filter(function (i) { return i !== me; });
   if (mn.kind === 'wolf') {
@@ -429,7 +482,7 @@ function lettersPanel() {
   var h = '<section class="panel"><h2>สัญญาณจากผี</h2>';
   h += l.length ? '<ol class="news">' + l.slice().reverse().map(function (x) { return '<li><small>รอบ ' + x.r + '</small>' + esc(signText(x)) + '</li>'; }).join('') + '</ol>' : '<p class="dim">ผียังไม่ได้ส่งสัญญาณ</p>';
   if (V.ghost) {
-    h += '<p class="dim">คุณคือผี เห็นบทบาททุกคนบนโต๊ะ ส่งได้วันละ 1 ครั้ง เหลือโควตา ' + V.ghost.left + ' ครั้ง</p>';
+    h += '<p class="dim">คุณคือผี เห็นบทบาททุกคนบนโต๊ะ ส่งได้วันละ 1 ครั้ง เหลือโควตา ' + V.ghost.left + ' ครั้ง</p><button class="btn ghost" data-a="ghostshow">' + (ghostShow ? '🔒 ซ่อนบทบาททุกคน' : '👁 ดูบทบาททุกคน (ซ่อนเองใน 10 วินาที)') + '</button>';
     if (V.ghost.canSend) {
       h += '<p class="dim">ชี้ผู้เล่น: เลือกชื่อแล้วกดชี้</p>' + pickList(alive(), { role: true }) + '<button class="btn" data-a="gsign" data-id="point"' + (sel ? '' : ' disabled') + '>ชี้คนนี้</button>' +
         '<p class="dim">หรือชูสัญลักษณ์ทีม / ตอบคำถามจากโต๊ะ</p><div class="row">' + ['wolf', 'village', 'other'].map(function (t) { return '<button class="btn ghost" data-a="gsign" data-id="team:' + t + '">' + SIGNTXT[t] + '</button>'; }).join('') + '</div><div class="row">' + ['yes', 'no', 'maybe'].map(function (t) { return '<button class="btn ghost" data-a="gsign" data-id="answer:' + t + '">' + SIGNTXT[t] + '</button>'; }).join('') + '</div>';
@@ -445,9 +498,9 @@ function recapPanel() {
   var by = {}, rs;
   l.forEach(function (x) { (by[x.r] = by[x.r] || []).push(x); });
   rs = Object.keys(by).map(Number).sort(function (a, b) { return a - b; });
-  return '<section class="panel"><h2>Recap: เกิดอะไรขึ้นบ้าง</h2><p class="dim">🌙 กลางคืน · ☀️ กลางวัน · ⚡ เหตุการณ์สำคัญ</p>' + rs.map(function (n) {
+  return '<details class="panel recapall"><summary>📜 Recap: เกิดอะไรขึ้นบ้าง (กดเพื่อเปิด)</summary><p class="dim">🌙 กลางคืน · ☀️ กลางวัน · ⚡ เหตุการณ์สำคัญ</p>' + rs.map(function (n) {
     return '<details class="rcp"' + (n === rs[rs.length - 1] || n === 1 ? ' open' : '') + '><summary>รอบ ' + n + '</summary><ol class="news">' + by[n].map(function (x) { return '<li><small>' + ({ n: '🌙', d: '☀️', x: '⚡' }[x.k] || '') + '</small>' + esc(x.t) + '</li>'; }).join('') + '</ol></details>';
-  }).join('') + '</section>';
+  }).join('') + '</details>';
 }
 function masonPanel() {
   if (!SEC || !alive().some(function (i) { return roleOf(i) === 'mason'; })) return '';
@@ -497,15 +550,15 @@ function playerView0() {
     h = '<section class="panel"><h2>การ์ดของคุณ</h2><p class="dim">ดูแล้วจำให้แม่น ห้ามให้ใครเห็น</p>' + cardSection() + '<button class="btn" data-a="ready"' + (rd ? ' disabled' : '') + '>' + (rd ? 'รอเพื่อนคนอื่น…' : 'จำได้แล้ว พร้อมเริ่ม') + '</button></section>' + (V.news.length ? newsPanel() : '');
     return h + guidePanel();
   }
-  if (p === 'night') h = (dead || !V.myNight) ? sleepPanel(dead) : playerNight();
-  else if (p === 'day') h = hunterTurn() + dayHead() + lettersPanel() + tallyPanel() + noticePanel() + '<section class="panel"><h2>คนบนโต๊ะ</h2>' + board(!!V.ghost) + '</section>' + myCard();
+  if (p === 'night') h = dead ? sleepPanel(true) : !nightOpen ? nightCover() : (V.myNight ? playerNight() : sleepPanel(false)) + '<section class="panel"><button class="btn ghost" data-a="nightclose">🔒 ซ่อนหน้าจอ</button></section>';
+  else if (p === 'day') h = hunterTurn() + dayHead() + lettersPanel() + tallyPanel() + noticePanel() + '<section class="panel"><h2>คนบนโต๊ะ</h2>' + board(ghostShow) + '</section>' + myCard();
   else if (p === 'vote') h = (dead ? '<section class="panel"><h2>ช่วงโหวต</h2><p class="dim">คุณตายแล้ว ดูเพื่อนๆ ตัดสินกัน</p></section>' : ballotView()) + tallyPanel() + myCard();
   else if (p === 'defense') h = defenseView() + tallyPanel() + myCard();
   else if (p === 'confirm') h = confirmView() + tallyPanel() + myCard();
   else if (p === 'dusk') {
     var l2 = V.news.slice(-1)[0];
     h = hunterTurn() + '<section class="panel center"><div class="moonpulse">' + moonSvg(72) + '</div><h2>ย่ำค่ำ</h2>' + (l2 ? '<p class="lead">' + esc(l2.t) + '</p>' : '') + '<p class="dim">รอModeratorเริ่มคืนถัดไป</p></section><section class="panel"><h2>คนบนโต๊ะ</h2>' + board(false) + '</section>' + noticePanel();
-  } else if (p === 'ended') return endPanel() + noticePanel() + newsPanel();
+  } else if (p === 'ended') return V.announced === false ? endPanel() : endPanel() + noticePanel() + newsPanel() + '<section class="panel center"><p class="dim">รอ Moderator เริ่มรอบใหม่</p></section>';
   return h + newsPanel() + guidePanel();
 }
 
@@ -601,7 +654,7 @@ function modDusk() {
   var latest = V.news.slice(-1)[0], pend = SEC && SEC.pendingHunters.length;
   return '<section class="panel"><h2>ย่ำค่ำ</h2>' + (latest ? '<p class="lead">' + esc(latest.t) + '</p>' : '') + (pend ? '' : '<button class="btn" data-a="night">เริ่มคืนที่ ' + ((V.round || 0) + 1) + '</button>') + '</section>' + hunterPanel() + recallPanel() + masonPanel();
 }
-function modEnded() { return endPanel() + '<section class="panel"><button class="btn" data-a="reset">เล่นอีกรอบ (คนเดิมในห้องนี้)</button></section>'; }
+function modEnded() { return endPanel() + (V.announced === false ? '' : '<section class="panel"><button class="btn" data-a="reset">🔁 เล่นอีกรอบ (คนเดิมในห้องนี้)</button></section>'); }
 function rosterPanel() {
   if (V.phase === 'lobby' || V.phase === 'ended') return '';
   return '<details class="panel" id="rosterD"' + (rosterOpen ? ' open' : '') + '><summary>ผังบทบาททั้งโต๊ะ (เห็นแค่Moderator)</summary>' + board(true) + '</details>';
@@ -660,15 +713,16 @@ function draw() {
     body = '<section class="panel center"><div class="moonpulse">' + moonSvg(64) + '</div><p class="dim">กำลังเชื่อมต่อห้อง ' + esc(code) + '…</p></section>';
   } else {
     PL = {}; V.people.forEach(function (p) { PL[p.id] = p; });
-    RL = V.roles || {}; if (V.ghost) { RL = {}; Object.keys(V.ghost.roles).forEach(function (k) { RL[k] = { role: V.ghost.roles[k] }; }); } SEC = V.sec || null;
+    RL = V.roles || {}; if (V.ghost && ghostShow) { RL = {}; Object.keys(V.ghost.roles).forEach(function (k) { RL[k] = { role: V.ghost.roles[k] }; }); } SEC = V.sec || null;
     document.body.dataset.phase = V.phase;
     var q = V.vote, key = [V.phase, V.round, q && q.stage, q && q.attempt, V.hunter && V.hunter.pending, V.myNight && V.myNight.done].join('-');
     if (key !== lastKey) { lastKey = key; sel = null; selList = []; saveSel = null; }
     var pk = V.phase + ':' + V.round;
-    if (lastPhaseKey && lastPhaseKey !== pk) { try { navigator.vibrate && navigator.vibrate(120); } catch (e) { /* unsupported */ } }
+    if (lastPhaseKey && lastPhaseKey !== pk) { showCard = false; nightOpen = false; ghostShow = false; try { navigator.vibrate && navigator.vibrate(120); } catch (e) { /* unsupported */ } }
     lastPhaseKey = pk;
     if (prevPhase && prevPhase !== V.phase) { if (V.phase === 'night') playFx('night'); else if (V.phase === 'day' && prevPhase === 'night') playFx('day'); }
     prevPhase = V.phase;
+    if (V.phase === 'ended') { if (prevAnn === false && V.announced) { endAnim = false; playEndFx(V.winner); } prevAnn = V.announced; if (V.announced) { clearTimeout(annTimer); annTimer = null; } } else { prevAnn = null; endAnim = false; }
     body = V.me.isMod ? modView() : playerView();
     if (conn === 'lost') body = '<div class="panel"><p class="dim">การเชื่อมต่อหลุด กำลังต่อใหม่…</p></div>' + body;
   }
@@ -680,11 +734,15 @@ function draw() {
 var H = {
   createroom: function () { createRoom(); },
   joinroom: function () { joinRoom(); },
-  flip: function () { showCard = !showCard; clearTimeout(cardTimer); if (showCard) cardTimer = setTimeout(function () { showCard = false; render(); }, 15000); render(); },
+  flip: function () { showCard = !showCard; clearTimeout(cardTimer); if (showCard) cardTimer = setTimeout(function () { showCard = false; render(); }, V.phase === 'deal' ? 15000 : 8000); render(); },
   tab: function (id) { lobbyTab = id; render(); },
   evclose: function () { evSeen = V.round; render(); },
   evread: function () { try { var t = evEvents().map(function (x) { return x.t; }).join('. '), u = new SpeechSynthesisUtterance(t); u.lang = 'th-TH'; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { toast('เครื่องนี้อ่านออกเสียงไม่ได้'); } },
   fxtoggle: function () { fxOn = !fxOn; try { localStorage.setItem('ww:fx', fxOn ? '1' : '0'); } catch (e) { /* storage blocked */ } render(); },
+  nightopen: function () { nightOpen = true; armNight(); render(); },
+  nightclose: function () { nightOpen = false; clearTimeout(nightTimer); render(); },
+  ghostshow: function () { ghostShow = !ghostShow; clearTimeout(ghostTimer); if (ghostShow) ghostTimer = setTimeout(function () { ghostShow = false; render(); }, 10000); render(); },
+  announce: function () { act('announce'); },
   guide: function () { sheet = sheet === 'guide' ? null : 'guide'; render(); if (sheet) setTimeout(function () { var g = $('guide'); if (g) g.scrollIntoView({ behavior: 'smooth' }); }, 80); },
   copy: function () { var l = roomLink(); try { navigator.clipboard.writeText(l).then(function () { toast('คัดลอกลิงก์แล้ว'); }, function () { toast('คัดลอกไม่ได้ กดค้างที่ลิงก์เพื่อคัดลอกเอง'); }); } catch (e) { toast('คัดลอกไม่ได้ กดค้างที่ลิงก์เพื่อคัดลอกเอง'); } },
   askleave: function () { confirmLeave = true; render(); },
@@ -745,6 +803,7 @@ document.addEventListener('click', function (e) {
   if (b.dataset.a !== 'askleave' && b.dataset.a !== 'doleave' && confirmLeave) { confirmLeave = false; }
   if (b.dataset.a !== 'askreset' && b.dataset.a !== 'reset' && confirmReset) confirmReset = false;
   if (b.dataset.a !== 'askforce' && b.dataset.a !== 'forcedawn' && confirmForce) confirmForce = false;
+  if (nightOpen) armNight();
   var f = H[b.dataset.a]; if (f) f(b.dataset.id, b);
 });
 document.addEventListener('input', function (e) {

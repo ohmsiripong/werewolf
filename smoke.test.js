@@ -497,6 +497,26 @@ const V = 'villager', W = 'wolf';
     await g.bad(g.p(3), { type: 'vote', target: g.id(1) }, 'ขับออก');
   });
 
+  await t('result is held back until announced; moderator can announce, players only after the timer', async () => {
+    const g = await game([W, V, V, V, V]);
+    await g.night(); g.r.dead.push(g.id(1));
+    await g.dawn();
+    assert.strictEqual(g.r.phase, 'ended');
+    const pv = view(g.r, g.r.people[g.id(2)]);
+    assert.strictEqual(pv.announced, false);
+    assert.strictEqual(pv.winner, null); assert.deepStrictEqual(pv.revealed, {}); assert.ok(!pv.recap);
+    assert.strictEqual(view(g.r, g.r.people[g.r.mod]).winner, 'village');
+    await g.bad(g.p(2), { type: 'announce' });
+    await g.ok(g.mod, { type: 'announce' });
+    const av = view(g.r, g.r.people[g.id(2)]);
+    assert.strictEqual(av.announced, true); assert.strictEqual(av.winner, 'village'); assert.ok(av.recap.length);
+    const g2 = await game([W, V, V, V, V]);
+    await g2.night(); g2.r.dead.push(g2.id(1)); await g2.dawn();
+    g2.r.announceBy = Date.now() - 1;
+    await g2.ok(g2.p(3), { type: 'announce' });
+    assert.strictEqual(g2.r.announced, true);
+  });
+
   await t('mason requires 0, 2 or 3', async () => {
     const m = await post('/api/create', { name: 'M' });
     const r = rooms[m.j.code];

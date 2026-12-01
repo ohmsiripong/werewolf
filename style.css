@@ -188,3 +188,70 @@ body[data-phase="vote"] #sky,body[data-phase="defense"] #sky,body[data-phase="co
 .event.death .btn.ghost{background-color:rgba(255,255,255,.14);color:#ffe9e4;border-color:#ffb3a8}
 .event.calm .btn.ghost{background-color:rgba(0,0,0,.06);color:#173a1f;border-color:#4caf6a}
 .tab{flex:1 0 58px;padding:6px 2px}
+
+/* delivery 5: hidden roles at night, result announcement and end page */
+.cover{border:2px dashed var(--line)}
+.endwait h2{font-size:30px}
+.winbanner{border:3px solid var(--gold);gap:6px;padding:22px 16px}
+.winbanner .wbi{font-size:64px;line-height:1}
+.winbanner h1{font-size:34px}
+.winbanner.village{background:linear-gradient(180deg,#1f4a2e,#2c6a3f);border-color:#ffd24a;color:#f2fff0}
+.winbanner.wolf{background:linear-gradient(180deg,#4a0f0a,#7a1f14);border-color:#ff7a59;color:#ffe9e4}
+.winbanner.vampire{background:linear-gradient(180deg,#2a0610,#5a1428);border-color:#ff5a6a;color:#ffe3e8}
+.winbanner.cult{background:linear-gradient(180deg,#1c0c30,#3a1a5a);border-color:#d9a8ff;color:#f1e3ff}
+.winbanner.lovers{background:linear-gradient(180deg,#5a1038,#a02060);border-color:#ff9bd0;color:#fff0f7}
+.winbanner.tanner{background:linear-gradient(180deg,#3a2614,#6b4524);border-color:#e0b070;color:#fff3e0}
+.winbanner .dim{color:inherit;opacity:.8}
+.winbanner.pop{animation:evpop .8s cubic-bezier(.2,.9,.3,1.2) both}
+.mine{font-size:24px;border:3px solid}
+.mine.win{background:#e9f7e6;border-color:#4caf6a;color:#173a1f}
+.mine.lose{background:rgba(255,255,255,.08);border-color:var(--line);color:var(--dim)}
+.flips{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.fc{border:2px solid var(--line);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:6px;min-width:0;align-items:flex-start}
+.fc .fh{display:flex;align-items:center;gap:8px;width:100%;min-width:0}
+.fc.win{border-color:var(--gold);box-shadow:0 0 14px rgba(255,200,80,.5);background:rgba(255,200,80,.1)}
+.fc.lose{opacity:.78}.fc.dead .pn{text-decoration:line-through}
+.fc .crown{margin-left:auto}
+.fc.flip{opacity:0;animation:flipin .65s ease forwards;transform-origin:50% 50%}
+@keyframes flipin{0%{opacity:0;transform:perspective(500px) rotateY(90deg)}100%{opacity:1;transform:none}}
+.hl li{font-size:18px}
+details.recapall summary{cursor:pointer;font-weight:700;font-size:18px;min-height:40px;display:flex;align-items:center}
+/* announcement scene */
+.endfx{position:fixed;inset:0;z-index:120;overflow:hidden;background:#05060d;animation:fxout .5s ease 5.8s forwards}
+.endfx>div{position:absolute;inset:0}
+.ef-count{display:flex;align-items:center;justify-content:center;font:400 120px var(--display);color:#fff;z-index:3}
+.ef-count span{position:absolute;opacity:0;animation:cnt .6s ease both}
+.ef-count span:nth-child(1){animation-delay:0s}.ef-count span:nth-child(2){animation-delay:.6s}.ef-count span:nth-child(3){animation-delay:1.2s}
+@keyframes cnt{0%{opacity:0;transform:scale(1.6)}25%{opacity:1;transform:scale(1)}85%{opacity:1}100%{opacity:0;transform:scale(.7)}}
+.ef-scene{opacity:0;animation:fxin .8s ease 1.8s forwards}
+.ef-title{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px;color:#fff;text-shadow:0 3px 18px rgba(0,0,0,.7);z-index:4;opacity:0;animation:titlein .9s cubic-bezier(.2,.9,.3,1.3) 2.4s forwards}
+.ef-title small{font-size:20px;letter-spacing:.2em}
+.ef-title h1{font-size:44px;padding:0 12px}
+@keyframes titlein{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+.w-village{background:linear-gradient(180deg,#7cc4f0,#ffe2a6 70%,#ffb96b)}
+.w-wolf{background:radial-gradient(circle at 50% 30%,#5a0f0a,#14040a 70%)}
+.w-vampire{background:radial-gradient(circle at 50% 40%,#5a1428,#12040a 75%)}
+.w-cult{background:radial-gradient(circle at 50% 40%,#3a1a5a,#0c0418 75%)}
+.w-lovers{background:linear-gradient(180deg,#a02060,#3a0c26)}
+.w-tanner{background:linear-gradient(180deg,#6b4524,#241408)}
+.ef-sun{left:50%!important;top:20%!important;right:auto!important;bottom:auto!important;width:200px;height:200px;margin-left:-100px;border-radius:50%;background:radial-gradient(circle,#fff6c8 0,#ffd75e 50%,#ffb43c);box-shadow:0 0 90px 50px rgba(255,200,80,.6);animation:spin 12s linear infinite}
+.cf{position:absolute;top:-6%;left:var(--x);width:10px;height:16px;background:var(--c);animation:fall 2.6s linear var(--d) infinite}
+@keyframes fall{to{transform:translateY(112vh) rotate(540deg)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ef-rmoon{left:50%!important;top:14%!important;right:auto!important;bottom:auto!important;width:220px;height:220px;margin-left:-110px;border-radius:50%;background:radial-gradient(circle,#ffb3a0,#e0402a 65%,#8a1a10);box-shadow:0 0 90px 40px rgba(224,64,42,.55);animation:pulse 2s ease-in-out infinite}
+.ef-claw{position:absolute;left:12%!important;top:30%!important;right:auto!important;bottom:auto!important;width:76%;height:auto;inset:auto}
+.ef-claw path{fill:none;stroke:#ff3b2a;stroke-width:9;stroke-linecap:round;stroke-dasharray:240;stroke-dashoffset:240;animation:draw .5s ease forwards}
+.ef-claw path:nth-child(2){animation-delay:.2s}.ef-claw path:nth-child(3){animation-delay:.4s}
+@keyframes draw{to{stroke-dashoffset:0}}
+.bat{position:absolute;inset:auto!important;left:-80px;top:var(--y);width:70px;fill:#1a0508;animation:fly 3.2s linear var(--d) infinite}
+@keyframes fly{to{transform:translateX(130vw) translateY(-30px)}}
+.ef-eye{position:absolute;inset:auto!important;left:50%;top:22%;width:260px;margin-left:-130px;animation:eye 1.2s ease both}
+.ef-eye path{fill:#12081e;stroke:#d9a8ff;stroke-width:5}.ef-eye circle:nth-of-type(1){fill:#d9a8ff}.ef-eye circle:nth-of-type(2){fill:#12081e}
+@keyframes eye{from{transform:scaleY(.05);opacity:0}to{transform:none;opacity:1}}
+.ht{position:absolute;bottom:-8%;left:var(--x);font-style:normal;font-size:34px;animation:rise 3s ease-in var(--d) infinite}
+@keyframes rise{to{transform:translateY(-115vh)}}
+.ef-sign{position:absolute;inset:auto!important;left:50%;top:0;width:200px;margin-left:-100px;display:flex;flex-direction:column;align-items:center;transform-origin:50% 0;animation:swing 1.6s ease-in-out infinite}
+.ef-sign i{display:block;width:3px;height:140px;background:#d8b98a}
+.ef-sign b{background:#c89a5a;color:#2b1808;padding:14px 18px;border-radius:8px;border:3px solid #7a5428;font-size:22px}
+@keyframes swing{0%,100%{transform:rotate(9deg)}50%{transform:rotate(-9deg)}}
+@media (prefers-reduced-motion:reduce){.fc.flip,.winbanner.pop{animation:none;opacity:1}}
