@@ -18,38 +18,49 @@ const STATIC = { '/': 'index.html', '/index.html': 'index.html', '/app.js': 'app
 
 /* ---------- role table (data-driven) ---------- */
 const ROLES = {
-  villager: { th: 'ชาวบ้าน', team: 'village' },
-  seer: { th: 'ผู้หยั่งรู้', team: 'village', night: true },
-  mystic: { th: 'ผู้หยั่งรู้ลึกลับ', team: 'village', night: true },
-  apprentice: { th: 'ศิษย์ผู้หยั่งรู้', team: 'village' },
-  bodyguard: { th: 'บอดี้การ์ด', team: 'village', night: true },
-  witch: { th: 'แม่มด', team: 'village', night: true },
-  hunter: { th: 'นายพราน', team: 'village' },
-  mason: { th: 'สมาชิกสมาคม', team: 'village' },
-  lycan: { th: 'มนุษย์หมาป่า', team: 'village' },
-  diseased: { th: 'ผู้ติดเชื้อ', team: 'village' },
-  prince: { th: 'เจ้าชาย', team: 'village' },
-  idiot: { th: 'คนโง่', team: 'village' },
-  mayor: { th: 'นายกเทศมนตรี', team: 'village' },
-  toughguy: { th: 'คนถึก', team: 'village' },
-  spellcaster: { th: 'นักร่ายมนตร์', team: 'village', night: true },
-  wolf: { th: 'หมาป่า', team: 'wolf', pack: true },
-  wolfcub: { th: 'ลูกหมาป่า', team: 'wolf', pack: true },
-  wolfman: { th: 'หมาป่าพราง', team: 'wolf', pack: true },
-  minion: { th: 'สมุนหมาป่า', team: 'wolf' },
-  tanner: { th: 'ช่างฟอกหนัง', team: 'tanner' }
+  villager: { th: 'ชาวบ้าน', en: 'Villager', team: 'village' },
+  seer: { th: 'ผู้หยั่งรู้', en: 'Seer', team: 'village' },
+  mystic: { th: 'ผู้หยั่งรู้ลึกลับ', en: 'Mystic Seer', team: 'village' },
+  apprentice: { th: 'ศิษย์ผู้หยั่งรู้', en: 'Apprentice Seer', team: 'village' },
+  bodyguard: { th: 'บอดี้การ์ด', en: 'Bodyguard', team: 'village' },
+  witch: { th: 'แม่มด', en: 'Witch', team: 'village' },
+  hunter: { th: 'นายพราน', en: 'Hunter', team: 'village' },
+  mason: { th: 'สมาชิกสมาคม', en: 'Mason', team: 'village' },
+  lycan: { th: 'มนุษย์หมาป่า', en: 'Lycan', team: 'village' },
+  diseased: { th: 'ผู้ติดเชื้อ', en: 'Diseased', team: 'village' },
+  prince: { th: 'เจ้าชาย', en: 'Prince', team: 'village' },
+  idiot: { th: 'คนโง่', en: 'Idiot', team: 'village' },
+  mayor: { th: 'นายกเทศมนตรี', en: 'Mayor', team: 'village' },
+  toughguy: { th: 'คนถึก', en: 'Tough Guy', team: 'village' },
+  spellcaster: { th: 'นักร่ายมนตร์', en: 'Spellcaster', team: 'village' },
+  cursed: { th: 'ผู้ต้องคำสาป', en: 'Cursed', team: 'village' },
+  cupid: { th: 'กามเทพ', en: 'Cupid', team: 'village' },
+  oldhag: { th: 'แม่มดเฒ่า', en: 'Old Hag', team: 'village' },
+  doppelganger: { th: 'ผู้เลียนแบบ', en: 'Doppelganger', team: 'village' },
+  drunk: { th: 'คนเมา', en: 'Drunk', team: 'village' },
+  ghost: { th: 'ผี', en: 'Ghost', team: 'village' },
+  wolf: { th: 'หมาป่า', en: 'Werewolf', team: 'wolf', pack: true },
+  wolfcub: { th: 'ลูกหมาป่า', en: 'Wolf Cub', team: 'wolf', pack: true },
+  wolfman: { th: 'หมาป่าพราง', en: 'Wolf Man', team: 'wolf', pack: true },
+  minion: { th: 'สมุนหมาป่า', en: 'Minion', team: 'wolf' },
+  vampire: { th: 'แวมไพร์', en: 'Vampire', team: 'vampire' },
+  cultleader: { th: 'ผู้นำลัทธิ', en: 'Cult Leader', team: 'cult' },
+  tanner: { th: 'ช่างฟอกหนัง', en: 'Tanner', team: 'tanner' }
 };
 const ROLE_KEYS = Object.keys(ROLES);
 const PACK = ROLE_KEYS.filter((k) => ROLES[k].pack);
-const NIGHT_VILLAGE = ['seer', 'mystic', 'bodyguard', 'witch', 'spellcaster'];
+const NIGHT_ROLES = ['seer', 'mystic', 'bodyguard', 'witch', 'spellcaster', 'oldhag', 'vampire', 'cultleader', 'cupid', 'doppelganger'];
+const FIRST_NIGHT = ['cupid', 'doppelganger']; // act once, on their first night (drunk: night 3)
 const seenAsWolf = (role) => role === 'wolf' || role === 'wolfcub' || role === 'lycan';
-const maxCount = (k) => (k === 'wolf' ? 12 : k === 'mason' ? 3 : k === 'villager' ? 0 : 1);
+const maxCount = (k) => (k === 'wolf' ? 12 : k === 'mason' || k === 'vampire' ? 3 : k === 'villager' ? 0 : 1);
+const DRUNK_NEVER = ['drunk', 'cupid', 'doppelganger', 'ghost', 'mason']; // cards that cannot be the Drunk's hidden role
+const GHOST_QUOTA = 4;
 const AUTO_PRIORITY = ['seer', 'bodyguard', 'witch', 'hunter', 'prince', 'mayor', 'toughguy', 'spellcaster', 'lycan', 'diseased', 'idiot', 'apprentice', 'mason'];
 
 let rooms = {};
 const conns = {}; // 'CODE:pid' -> Set(res)
 
-if (PERSIST) { try { rooms = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')); } catch (e) { rooms = {}; } }
+if (PERSIST) { try { rooms = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')); Object.values(rooms).forEach(migrate); } catch (e) { rooms = {}; } }
 
 let saveT = null;
 function save() {
@@ -72,16 +83,18 @@ const byJoin = (a, b) => a.joinedAt - b.joinedAt;
 const players = (r) => Object.values(r.people).filter((p) => p.id !== r.mod).sort(byJoin);
 const nPlayers = (r) => (r.phase === 'lobby' ? players(r).length : r.order.length);
 const specialN = (r) => ROLE_KEYS.reduce((s, k) => s + (k === 'villager' ? 0 : cnt(r, k)), 0);
-const villN = (r) => nPlayers(r) - specialN(r);
+const villN = (r) => nPlayers(r) + (cnt(r, 'drunk') ? 1 : 0) - specialN(r); // with a Drunk the deck has one extra card, kept face down
 const alive = (r) => r.order.filter((id) => !r.dead.includes(id));
 const roleOf = (r, id) => r.roles[id] && r.roles[id].role;
-const teamOf = (r, id) => (ROLES[roleOf(r, id)] || {}).team;
+const teamOf = (r, id) => (r.sec.team[id]) || (ROLES[roleOf(r, id)] || {}).team;
 const isPack = (r, id) => PACK.includes(roleOf(r, id));
 const nameOf = (r, id) => (r.people[id] && r.people[id].name) || 'ผู้เล่น';
-const thRole = (k) => (ROLES[k] ? ROLES[k].th : k);
+const rn = (k) => (ROLES[k] ? ROLES[k].en + ' (' + ROLES[k].th + ')' : k);
 const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
-const pushNews = (r, t) => { r.news.push({ r: r.round, t }); r.news = r.news.slice(-40); };
+const lg = (r, k, t) => { const l = r.sec.log; l.push({ r: r.round, k, t }); if (l.length > 600) l.shift(); }; // recap log: n = night, d = day, x = death
+const pushNews = (r, t) => { r.news.push({ r: r.round, t }); r.news = r.news.slice(-40); lg(r, 'd', t); };
 const notice = (r, id, t) => { const l = (r.sec.notices[id] = r.sec.notices[id] || []); l.push({ r: r.round, t }); if (l.length > 30) l.shift(); };
+const alertP = (r, id, t) => { notice(r, id, t); (r.sec.alerts[id] = r.sec.alerts[id] || []).push(t); }; // private note + full-screen alert that must be acknowledged
 const weight = (r, id) => (roleOf(r, id) === 'mayor' ? 2 : 1);
 
 function cfgError(r) {
@@ -90,6 +103,7 @@ function cfgError(r) {
   const pack = PACK.reduce((s, k) => s + cnt(r, k), 0);
   if (cnt(r, 'wolf') < 1) return 'ต้องมีหมาป่าอย่างน้อย 1 ตัว';
   if (pack * 2 >= n) return 'ฝั่งหมาป่าเยอะเกินไป';
+  if ((pack + cnt(r, 'vampire') + cnt(r, 'cultleader')) * 2 >= n - cnt(r, 'ghost')) return 'ฝ่ายตรงข้ามชาวบ้านเยอะเกินไป';
   if (villN(r) < 0) return 'จำนวนบทบาทมากกว่าจำนวนผู้เล่น';
   if (cnt(r, 'mason') === 1) return 'สมาชิกสมาคมต้องมี 2 หรือ 3 คน';
   if (cnt(r, 'apprentice') && !(cnt(r, 'seer') || cnt(r, 'mystic'))) return 'ศิษย์ต้องมีผู้หยั่งรู้หรือผู้หยั่งรู้ลึกลับด้วย';
@@ -112,12 +126,20 @@ function newRoom(code) {
     code, created: Date.now(), touched: Date.now(), mod: null, people: {},
     phase: 'lobby', round: 0, cfg: defaultCfg(),
     order: [], roles: {}, dead: [], revealed: {}, news: [], winner: null, winners: [], timerEnd: 0,
-    muted: [], vote: null, lastTally: null, lastVote: null, stats: { failedVotes: 0, votes: 0 },
+    muted: [], expelled: [], recalled: false, signs: [], vote: null, lastTally: null, lastVote: null, stats: { failedVotes: 0, votes: 0 },
     sec: freshSec()
   };
 }
 function freshSec() {
-  return { night: freshNight(false, 1), potions: {}, lastGuard: {}, hurt: {}, noKillNext: false, cubNext: false, pendingHunters: [], princeUsed: {}, notices: {} };
+  return {
+    night: freshNight(false, 1), potions: {}, lastGuard: {}, hurt: {}, noKillNext: false, cubNext: false, pendingHunters: [], princeUsed: {}, notices: {},
+    team: {}, lovers: [], copy: {}, bitten: {}, curse: [], ghostSent: {}, ghostUsed: {}, alerts: {}, log: [], hidden: null, flag: null, punished: []
+  };
+}
+function migrate(r) { // rooms saved by an older version
+  r.expelled = r.expelled || []; r.signs = r.signs || []; r.recalled = !!r.recalled;
+  const d = freshSec(), s = r.sec;
+  ['team', 'lovers', 'copy', 'bitten', 'curse', 'ghostSent', 'ghostUsed', 'alerts', 'log', 'punished'].forEach((k) => { if (!s[k]) s[k] = d[k]; });
 }
 function freshNight(blocked, kills) { return { acts: {}, victims: null, kills, blocked: !!blocked }; }
 function newCode() {
@@ -148,7 +170,12 @@ const killsNeeded = (r) => Math.min(r.sec.night.kills, victimPool(r).length);
 const locked = (r) => r.sec.night.blocked || r.sec.night.victims !== null;
 function actors(r) {
   const n = r.sec.night;
-  return alive(r).filter((id) => NIGHT_VILLAGE.includes(roleOf(r, id)) || (isPack(r, id) && !n.blocked));
+  return alive(r).filter((id) => {
+    const role = roleOf(r, id);
+    if (FIRST_NIGHT.includes(role)) return r.round === 1;
+    if (role === 'mason') return r.round === 1 || !!(r.sec.flag && alive(r).includes(r.sec.flag.target));
+    return NIGHT_ROLES.includes(role) || (isPack(r, id) && !n.blocked);
+  });
 }
 const nightAllDone = (r) => actors(r).every((id) => actDone(r, id));
 function pickVictims(r) {
@@ -172,11 +199,12 @@ function nightInfo(r) {
 }
 
 /* ---------- vote helpers ---------- */
-const confirmEligible = (r) => (r.vote ? alive(r).filter((id) => id !== r.vote.accused) : []);
-const idiotsAlive = (r) => alive(r).filter((id) => roleOf(r, id) === 'idiot');
+const voters = (r) => alive(r).filter((id) => !r.expelled.includes(id)); // the Old Hag's victim neither votes nor is voted on
+const confirmEligible = (r) => (r.vote ? voters(r).filter((id) => id !== r.vote.accused) : []);
+const idiotsAlive = (r) => voters(r).filter((id) => roleOf(r, id) === 'idiot');
 function ballotTally(r) {
   const t = {}; let skip = 0;
-  alive(r).forEach((id) => {
+  voters(r).forEach((id) => {
     const b = r.vote.ballots[id];
     if (!b) return;
     if (b === 'skip') skip++; else t[b] = (t[b] || 0) + weight(r, id);
@@ -190,13 +218,14 @@ function view(r, me) {
   const pend = r.sec.pendingHunters[0] || null;
   const v = {
     now: Date.now(), code: r.code, phase: r.phase, round: r.round, cfg: r.cfg, order: r.order, dead: r.dead,
-    revealed: r.revealed, news: r.news, winner: r.winner, winners: r.winners, timerEnd: r.timerEnd, muted: r.muted,
+    revealed: r.revealed, expelled: r.expelled, recalled: r.recalled, signs: r.signs, news: r.news, winner: r.winner, winners: r.winners, timerEnd: r.timerEnd, muted: r.muted,
     lastTally: r.lastTally, lastVote: r.lastVote, stats: r.stats,
     people: Object.values(r.people).sort(byJoin).map((p) => ({ id: p.id, name: p.name, ready: p.ready, online: isOnline(r, p.id), mod: p.id === r.mod })),
     me: { id: me.id, name: me.name, isMod },
     hunter: { pending: !!pend, me: pend === me.id },
     cfgErr: r.phase === 'lobby' ? cfgError(r) : null
   };
+  if (r.phase === 'ended') v.recap = r.sec.log;
   if (r.vote) {
     const q = r.vote;
     const elig = confirmEligible(r);
@@ -204,20 +233,24 @@ function view(r, me) {
     if (q.confirm) elig.forEach((id) => { const c = q.confirm[id]; if (c) { conf.pressed++; conf[c]++; } });
     v.vote = {
       stage: q.stage, attempt: q.attempt, cands: q.cands, accused: q.accused, defenders: q.defenders, defFor: q.defFor,
-      cast: alive(r).filter((id) => q.ballots[id]).length, voters: alive(r).length, conf,
+      cast: voters(r).filter((id) => q.ballots[id]).length, voters: voters(r).length, conf,
       myBallot: q.ballots[me.id] || null, myConfirm: (q.confirm && q.confirm[me.id]) || null,
       iAmReal: !!(q.real && q.real.includes(me.id))
     };
   }
   if (isMod) {
     v.roles = r.roles;
-    v.sec = { pendingHunters: r.sec.pendingHunters, night: r.sec.night, potions: r.sec.potions, hurt: r.sec.hurt };
+    v.sec = { pendingHunters: r.sec.pendingHunters, night: r.sec.night, potions: r.sec.potions, hurt: r.sec.hurt, lovers: r.sec.lovers, team: r.sec.team, copy: r.sec.copy, bitten: r.sec.bitten, curse: r.sec.curse, hidden: r.sec.hidden, flag: r.sec.flag, punished: r.sec.punished };
     if (r.phase === 'night') v.nightInfo = nightInfo(r);
     if (r.vote) { v.vote.ballots = r.vote.ballots; v.vote.confirmMap = r.vote.confirm || {}; v.vote.real = r.vote.real || []; }
   } else {
     const ro = r.roles[me.id];
-    if (ro) v.myRole = { role: ro.role, mates: ro.mates, was: ro.was || null };
+    if (ro) v.myRole = { role: ro.role, mates: ro.mates, was: ro.was || null, team: teamOf(r, me.id) };
     v.myNotices = r.sec.notices[me.id] || [];
+    if (r.sec.lovers.includes(me.id)) v.myLover = r.sec.lovers.find((x) => x !== me.id);
+    if (r.sec.copy[me.id]) v.myCopy = r.sec.copy[me.id];
+    if (ro && ro.role === 'ghost' && r.dead.includes(me.id)) v.ghost = { canSend: r.phase === 'day' && r.sec.ghostSent[me.id] !== r.round && ghostLeft(r, me.id) > 0, left: ghostLeft(r, me.id), roles: allRoles(r) };
+    if (r.sec.alerts[me.id] && r.sec.alerts[me.id].length) v.myAlert = r.sec.alerts[me.id][0];
     if (r.phase === 'night' && r.order.includes(me.id) && !r.dead.includes(me.id) && ro) {
       const n = r.sec.night, a = n.acts[me.id], role = ro.role;
       const mn = { role, done: !!(a && a.done) };
@@ -235,10 +268,16 @@ function view(r, me) {
         mn.kind = 'witch'; mn.locked = locked(r); mn.victims = locked(r) ? (n.victims || []) : [];
         mn.potions = r.sec.potions[me.id] || { heal: false, poison: false };
         if (a && a.done) { mn.usedSave = a.save || null; mn.usedPoison = a.poison || null; }
-      } else if (role === 'spellcaster') {
-        mn.kind = 'spellcaster'; mn.mine = (a && a.target) || null;
+      } else if (role === 'spellcaster' || role === 'oldhag' || role === 'cultleader' || role === 'doppelganger') {
+        mn.kind = role; mn.mine = (a && a.target) || null;
+      } else if (role === 'vampire') {
+        mn.kind = 'vampire'; mn.mine = (a && a.target) || null;
+      } else if (role === 'cupid') {
+        mn.kind = 'cupid'; mn.mine = (a && a.targets) || [];
+      } else if (role === 'mason') {
+        mn.kind = 'mason'; mn.first = r.round === 1; mn.flag = (!mn.first && r.sec.flag) ? r.sec.flag.target : null; mn.punish = !!(a && a.punish);
       }
-      if (mn.kind) v.myNight = mn;
+      if (mn.kind && (PACK.includes(role) || actors(r).includes(me.id))) v.myNight = mn;
     }
   }
   return v;
@@ -259,38 +298,82 @@ function closeConns(code, pid, evt) {
   delete conns[code + ':' + pid];
 }
 
+/* ---------- ghost signs ---------- */
+const SIGN_TXT = { wolf: '🐺 หมาป่า', village: '🏡 ชาวบ้าน', other: '❓ ฝ่ายอื่น', yes: 'ใช่', no: 'ไม่ใช่', maybe: 'ไม่แน่ใจ' };
+function signError(r, b) {
+  if (b.kind === 'point') return alive(r).includes(b.target) ? null : 'เลือกผู้เล่นที่ยังมีชีวิต';
+  if (b.kind === 'team') return ['wolf', 'village', 'other'].includes(b.val) ? null : 'ไม่ถูกต้อง';
+  if (b.kind === 'answer') return ['yes', 'no', 'maybe'].includes(b.val) ? null : 'ไม่ถูกต้อง';
+  return 'ไม่ถูกต้อง';
+}
+const ghostLeft = (r, id) => GHOST_QUOTA - (r.sec.ghostUsed[id] || 0);
+
 /* ---------- game logic ---------- */
 function allRoles(r) { const o = {}; r.order.forEach((id) => { if (r.roles[id]) o[id] = r.roles[id].role; }); return o; }
 function endGame(r, faction, soloId) {
   if (r.winner) return;
   r.winner = faction;
-  r.winners = faction === 'tanner' ? [soloId] : r.order.filter((id) => teamOf(r, id) === faction);
+  r.winners = faction === 'tanner' ? [soloId] : faction === 'lovers' ? r.sec.lovers.slice() : r.order.filter((id) => teamOf(r, id) === faction);
+  r.winners = r.winners.filter((id) => !r.sec.punished.includes(id)); // someone punished by the Masons loses even if their side wins
+  lg(r, 'x', 'เกมจบ: ' + ({ village: 'ชาวบ้านชนะ', wolf: 'ฝ่ายหมาป่าชนะ', tanner: 'Tanner ชนะ', lovers: 'คู่รักชนะ', vampire: 'ฝ่ายแวมไพร์ชนะ', cult: 'ฝ่ายลัทธิชนะ' }[faction] || faction));
   r.phase = 'ended'; r.timerEnd = 0; r.vote = null; r.revealed = allRoles(r);
 }
-/* Win engine. Factions: village, wolf, tanner (more are added in later deliveries). */
+/* Win engine. Priority: lovers (last two standing) > cult > vampire > wolf > village. The Tanner wins at execution time.
+   Lovers from different teams form their own faction and are counted in none of the other factions. */
 function checkEnd(r) {
   if (r.winner || r.sec.pendingHunters.length) return;
-  let w = 0, o = 0;
-  alive(r).forEach((id) => { if (isPack(r, id)) w++; else o++; });
-  if (w === 0) endGame(r, 'village');
-  else if (w >= o) endGame(r, 'wolf');
+  const A = alive(r), s = r.sec, n = A.length;
+  const mixed = s.lovers.length === 2 && s.lovers.every((x) => A.includes(x)) && teamOf(r, s.lovers[0]) !== teamOf(r, s.lovers[1]);
+  if (mixed && n === 2) return endGame(r, 'lovers');
+  let wolf = 0, vamp = 0, cult = 0;
+  A.forEach((id) => {
+    if (mixed && s.lovers.includes(id)) return;
+    if (isPack(r, id)) wolf++;
+    else if (teamOf(r, id) === 'vampire') vamp++;
+    else if (teamOf(r, id) === 'cult') cult++;
+  });
+  if (!wolf && !vamp && !cult && !mixed) return endGame(r, 'village');
+  if (cult && cult === n) return endGame(r, 'cult');
+  if (vamp && vamp * 2 >= n) return endGame(r, 'vampire');
+  if (wolf && wolf * 2 >= n) return endGame(r, 'wolf');
+}
+/* Give a player a new role mid-game (Doppelganger copying, Drunk sobering up). */
+function assume(r, d, role, was, msg) {
+  const s = r.sec, me = r.roles[d];
+  me.role = role; me.was = was || 'doppelganger'; me.mates = []; delete s.team[d];
+  const group = PACK.includes(role) ? (x) => PACK.includes(roleOf(r, x)) : role === 'vampire' ? (x) => roleOf(r, x) === 'vampire' : null;
+  if (group) {
+    const others = alive(r).filter((x) => x !== d && group(x));
+    me.mates = others.slice();
+    others.forEach((x) => { r.roles[x].mates = (r.roles[x].mates || []).concat(d); notice(r, x, nameOf(r, d) + ' กลายเป็นพวกเดียวกับคุณแล้ว'); });
+  } else if (role === 'minion') me.mates = alive(r).filter((x) => PACK.includes(roleOf(r, x)));
+  else if (role === 'apprentice') me.mates = alive(r).filter((x) => roleOf(r, x) === 'seer' || roleOf(r, x) === 'mystic');
+  if (role === 'witch') s.potions[d] = { heal: true, poison: true };
+  alertP(r, d, msg || 'คนที่คุณเลียนแบบตายแล้ว คุณกลายเป็น ' + rn(role) + ' ใช้พลังได้ตั้งแต่คืนถัดไป');
+  lg(r, 'x', nameOf(r, d) + ' ' + (was === 'drunk' ? 'สร่างเมา' : 'เลียนแบบสำเร็จ') + ' กลายเป็น ' + rn(role));
 }
 /* The one place where a death happens, so every side effect lives here. */
 function kill(r, id, cause) {
   if (r.dead.includes(id)) return false;
-  const role = roleOf(r, id);
+  const role = roleOf(r, id), s = r.sec;
   r.dead.push(id);
+  lg(r, 'x', nameOf(r, id) + ' (' + rn(role) + ') เสียชีวิต: ' + ({ wolf: 'ถูกหมาป่าฆ่า', poison: 'ถูกยาพิษ', vote: 'ถูกโหวตประหาร', shot: 'ถูกนายพรานยิง', bite: 'ถูกแวมไพร์กัด', love: 'ตรอมใจตามคู่รัก', wound: 'บาดเจ็บจากหมาป่าเมื่อคืนก่อน', mason: 'ถูก Mason ลงโทษ' }[cause] || cause));
   if (r.cfg.reveal) r.revealed[id] = role;
-  delete r.sec.hurt[id];
-  if (role === 'hunter') r.sec.pendingHunters.push(id);
-  if (role === 'wolfcub') r.sec.cubNext = true;
-  if (role === 'diseased' && cause === 'wolf') r.sec.noKillNext = true;
+  delete s.hurt[id]; delete s.bitten[id];
+  if (role === 'hunter') s.pendingHunters.push(id);
+  if (role === 'wolfcub') s.cubNext = true;
+  if (role === 'diseased' && cause === 'wolf') s.noKillNext = true;
   if (role === 'seer' || role === 'mystic') {
     const ap = alive(r).find((x) => roleOf(r, x) === 'apprentice');
     if (ap) {
       r.roles[ap].role = 'seer'; r.roles[ap].was = 'apprentice'; // always an ordinary Seer
-      notice(r, ap, 'อาจารย์ของคุณตายแล้ว คุณได้รับพลังผู้หยั่งรู้ ใช้ได้ตั้งแต่คืนถัดไป');
+      alertP(r, ap, 'อาจารย์ของคุณตายแล้ว คุณได้รับพลังผู้หยั่งรู้ ใช้ได้ตั้งแต่คืนถัดไป');
     }
+  }
+  alive(r).forEach((d) => { if (roleOf(r, d) === 'doppelganger' && s.copy[d] === id) assume(r, d, role); });
+  if (s.lovers.includes(id)) {
+    const o = s.lovers.find((x) => x !== id);
+    if (o && !r.dead.includes(o)) { kill(r, o, 'love'); pushNews(r, nameOf(r, o) + ' ตรอมใจตายตามคู่รัก'); }
   }
   return true;
 }
@@ -298,14 +381,23 @@ function startGame(r) {
   const ids = players(r).map((p) => p.id), list = [];
   ROLE_KEYS.forEach((k) => { const c = k === 'villager' ? villN(r) : cnt(r, k); for (let i = 0; i < c; i++) list.push(k); });
   shuffle(list);
+  let hidden = null;
+  if (cnt(r, 'drunk')) { // the deck holds one extra card: it is set aside face down and becomes the Drunk's role on night 3
+    const packLeft = (skip) => list.filter((k, j) => j !== skip && PACK.includes(k)).length;
+    let at = list.findIndex((k, j) => !DRUNK_NEVER.includes(k) && (!PACK.includes(k) || packLeft(j) >= 1));
+    if (at < 0) at = list.findIndex((k) => k !== 'drunk');
+    hidden = list.splice(at, 1)[0];
+  }
   const pack = ids.filter((_, i) => PACK.includes(list[i]));
   const masons = ids.filter((_, i) => list[i] === 'mason');
   const mentors = ids.filter((_, i) => list[i] === 'seer' || list[i] === 'mystic');
+  const vamps = ids.filter((_, i) => list[i] === 'vampire');
   r.roles = {}; const potions = {};
   ids.forEach((id, i) => {
     const role = list[i];
     let mates = [];
     if (PACK.includes(role)) mates = pack.filter((w) => w !== id);
+    else if (role === 'vampire') mates = vamps.filter((m) => m !== id);
     else if (role === 'minion') mates = pack.slice();
     else if (role === 'mason') mates = masons.filter((m) => m !== id);
     else if (role === 'apprentice') mates = mentors.slice(); // the apprentice knows the mentor, not the other way round
@@ -314,15 +406,36 @@ function startGame(r) {
     if (role === 'witch') potions[id] = { heal: true, poison: true };
   });
   r.order = ids; r.dead = []; r.revealed = {}; r.news = []; r.winner = null; r.winners = []; r.timerEnd = 0; r.round = 0;
-  r.muted = []; r.vote = null; r.lastTally = null; r.lastVote = null; r.stats = { failedVotes: 0, votes: 0 };
-  r.sec = freshSec(); r.sec.potions = potions;
+  r.muted = []; r.expelled = []; r.signs = []; r.vote = null; r.lastTally = null; r.lastVote = null; r.stats = { failedVotes: 0, votes: 0 };
+  r.sec = freshSec(); r.sec.potions = potions; r.sec.hidden = hidden; r.recalled = false;
+  ids.forEach((id) => { if (r.roles[id].role === 'ghost') r.dead.push(id); }); // the Ghost is dead from the start and speaks only through signs
   r.phase = 'deal';
 }
 function startNight(r) {
   const s = r.sec;
+  // a Cursed player bitten last night turns into a werewolf now
+  s.curse.forEach((id) => {
+    if (r.dead.includes(id) || roleOf(r, id) !== 'cursed') return;
+    const pack = alive(r).filter((x) => PACK.includes(roleOf(r, x)));
+    r.roles[id].role = 'wolf'; r.roles[id].was = 'cursed'; r.roles[id].mates = pack.slice(); delete s.team[id];
+    lg(r, 'x', nameOf(r, id) + ' (ผู้ต้องคำสาป) กลายเป็นหมาป่า');
+    pack.forEach((x) => { r.roles[x].mates = (r.roles[x].mates || []).concat(id); notice(r, x, nameOf(r, id) + ' (ผู้ต้องคำสาป) กลายเป็นหมาป่าร่วมฝูงของคุณแล้ว'); });
+    alertP(r, id, 'คำสาปทำงาน! คุณกลายเป็นหมาป่าแล้ว ร่วมล่าตั้งแต่คืนนี้');
+  });
+  s.curse = [];
+  if (s.flag && !alive(r).includes(s.flag.target)) s.flag = null;
+  // the Drunk sobers up on the third night and takes the role that was set aside at the deal
+  if (r.round + 1 === 3) {
+    alive(r).filter((id) => roleOf(r, id) === 'drunk').forEach((id) => {
+      const role = s.hidden || 'villager';
+      assume(r, id, role, 'drunk', 'คุณสร่างเมาแล้ว! บทบาทจริงของคุณคือ ' + rn(role) + ' ใช้พลังได้ตั้งแต่คืนนี้');
+    });
+  }
+  checkEnd(r);
+  if (r.winner) return;
   s.night = freshNight(s.noKillNext, s.cubNext ? 2 : 1);
   s.noKillNext = false; s.cubNext = false;
-  r.muted = []; r.vote = null; r.timerEnd = 0;
+  r.muted = []; r.expelled = []; r.recalled = false; r.vote = null; r.timerEnd = 0;
   r.round += 1; r.phase = 'night';
 }
 function resolveNight(r) {
@@ -331,6 +444,19 @@ function resolveNight(r) {
   const victims = n.blocked ? [] : (n.victims || []);
   const guarded = [], deaths = [];
   let saved = null, poison = null, spell = null;
+  const hag = [], bites = [], recruits = [];
+  let punish = null;
+  const nm = (x) => nameOf(r, x), VERB = { bodyguard: 'ปกป้อง', spellcaster: 'ใบ้', oldhag: 'ขับ', vampire: 'กัด', cultleader: 'ชักชวน', doppelganger: 'เลียนแบบ', seer: 'ตรวจ', mystic: 'ตรวจ' };
+  if (n.blocked) lg(r, 'n', 'ฝูงหมาป่าโจมตีไม่ได้คืนนี้ (ผู้ติดเชื้อ)');
+  Object.keys(acts).forEach((id) => {
+    const role = roleOf(r, id), a = acts[id], who = nm(id) + ' (' + rn(role) + ') ';
+    if (PACK.includes(role) && a.targets) lg(r, 'n', who + 'เลือกเหยื่อ ' + a.targets.map(nm).join(', '));
+    else if (VERB[role]) lg(r, 'n', who + (a.target ? VERB[role] + ' ' + nm(a.target) + (role === 'seer' ? ' → ' + (seenAsWolf(roleOf(r, a.target)) ? 'เป็นหมาป่า' : 'ไม่ใช่หมาป่า') : role === 'mystic' ? ' → ' + rn(roleOf(r, a.target)) : '') : 'ไม่ได้ใช้ความสามารถ'));
+    else if (role === 'witch') lg(r, 'n', who + (a.save || a.poison ? [a.save ? 'ชุบชีวิต ' + nm(a.save) : '', a.poison ? 'วางยาพิษ ' + nm(a.poison) : ''].filter(Boolean).join(' และ ') : 'ไม่ได้ใช้ยา'));
+    else if (role === 'cupid' && a.targets) lg(r, 'n', who + 'จับคู่ ' + a.targets.map(nm).join(' ❤ '));
+    else if (role === 'mason' && a.punish) lg(r, 'n', who + 'ลงโทษ ' + (s.flag ? nm(s.flag.target) : ''));
+  });
+  if (victims.length) lg(r, 'n', 'ฝูงหมาป่าล็อกเหยื่อ: ' + victims.map(nm).join(', '));
   Object.keys(acts).forEach((id) => {
     const role = roleOf(r, id), a = acts[id];
     if (role === 'bodyguard' && a.target) guarded.push(a.target);
@@ -340,11 +466,25 @@ function resolveNight(r) {
       if (pot && a.poison) { poison = a.poison; pot.poison = false; }
     }
     if (role === 'spellcaster' && a.target) spell = a.target;
+    if (role === 'mason' && a.punish && r.round > 1 && s.flag && alive(r).includes(s.flag.target)) punish = s.flag.target;
+    if (role === 'oldhag' && a.target) hag.push({ id, t: a.target });
+    if (role === 'vampire' && a.target) bites.push({ id, t: a.target });
+    if (role === 'cultleader' && a.target) recruits.push({ id, t: a.target });
+    if (role === 'cupid' && a.targets && r.round === 1) {
+      s.lovers = a.targets.slice();
+      a.targets.forEach((x, i) => alertP(r, x, 'กามเทพจับคู่คุณกับ ' + nameOf(r, a.targets[1 - i]) + ' ถ้าคนใดคนหนึ่งตาย อีกคนจะตายตาม'));
+    }
+    if (role === 'doppelganger' && a.target && r.round === 1) s.copy[id] = a.target;
   });
   Object.keys(s.hurt).forEach((id) => { if (s.hurt[id] < r.round) deaths.push({ id, cause: 'wound' }); });
   victims.forEach((v) => {
     if (deaths.find((d) => d.id === v)) return;
     if (guarded.includes(v) || saved === v) return;
+    if (roleOf(r, v) === 'cursed') {
+      s.curse.push(v); lg(r, 'x', nm(v) + ' (ผู้ต้องคำสาป) ถูกหมาป่าโจมตีแต่ไม่ตาย ถูกสาป');
+      alertP(r, v, 'หมาป่าโจมตีคุณ แต่คุณไม่ตาย คุณถูกสาป และจะกลายเป็นหมาป่าตั้งแต่คืนถัดไป');
+      return;
+    }
     if (roleOf(r, v) === 'toughguy') {
       s.hurt[v] = r.round;
       notice(r, v, 'หมาป่าโจมตีคุณ คุณบาดเจ็บสาหัสแต่ยังไม่ตาย คุณจะตายตอนรุ่งสางของวันพรุ่งนี้');
@@ -353,13 +493,34 @@ function resolveNight(r) {
     deaths.push({ id: v, cause: 'wolf' });
   });
   if (poison && !deaths.find((d) => d.id === poison)) deaths.push({ id: poison, cause: 'poison' });
+  if (punish && !deaths.find((d) => d.id === punish)) { deaths.push({ id: punish, cause: 'mason' }); s.punished.push(punish); }
+  s.flag = null;
   alive(r).forEach((id) => { if (roleOf(r, id) === 'bodyguard') s.lastGuard[id] = (acts[id] && acts[id].target) || null; });
   r.phase = 'day'; r.timerEnd = 0;
   const died = [];
   deaths.forEach((d) => { if (kill(r, d.id, d.cause)) died.push(d.id); });
   if (spell && !r.dead.includes(spell)) r.muted = [spell];
+  // the actors below must still be alive at dawn
+  const live = (x) => alive(r).includes(x);
+  r.expelled = [];
+  hag.forEach((h) => { if (live(h.id) && live(h.t) && !r.expelled.includes(h.t)) r.expelled.push(h.t); });
+  bites.forEach((b) => { if (live(b.id) && live(b.t) && teamOf(r, b.t) !== 'vampire') s.bitten[b.t] = r.round; });
+  recruits.forEach((c) => {
+    if (!live(c.id)) return;
+    if (!live(c.t)) return notice(r, c.id, 'เป้าหมายที่คุณเลือกชักชวนตายไปแล้ว');
+    const tt = teamOf(r, c.t);
+    if (tt === 'wolf' || tt === 'vampire' || tt === 'cult') return lg(r, 'x', nameOf(r, c.t) + ' ปฏิเสธการชักชวน') || notice(r, c.id, 'การชักชวน ' + nameOf(r, c.t) + ' ล้มเหลว เขาไม่ยอมเข้าลัทธิ');
+    s.team[c.t] = 'cult';
+    const members = r.order.filter((x) => live(x) && teamOf(r, x) === 'cult');
+    members.forEach((x) => { r.roles[x].mates = members.filter((y) => y !== x); });
+    notice(r, c.id, 'ชักชวน ' + nameOf(r, c.t) + ' เข้าลัทธิสำเร็จ');
+    lg(r, 'x', nameOf(r, c.t) + ' ถูกชักชวนเข้าลัทธิสำเร็จ');
+    alertP(r, c.t, 'คุณถูกชักชวนเข้าลัทธิของ ' + nameOf(r, c.id) + ' คุณเป็นฝ่ายลัทธิแล้ว สมาชิก: ' + members.filter((y) => y !== c.t).map((y) => nameOf(r, y)).join(', '));
+  });
+  if (punish) pushNews(r, nm(punish) + ' ถูก Mason ลงโทษเพราะละเมิดกฎ เสียชีวิตและแพ้เกมทันที');
   pushNews(r, died.length ? 'เช้านี้พบว่า ' + died.map((d) => nameOf(r, d)).join(' และ ') + ' เสียชีวิตในคืนที่ผ่านมา' : 'คืนที่ผ่านมาสงบ ไม่มีใครเสียชีวิต');
   if (r.muted.length) pushNews(r, nameOf(r, r.muted[0]) + ' ถูกใบ้ในวันนี้ พูดไม่ได้');
+  if (r.expelled.length) pushNews(r, nameOf(r, r.expelled[0]) + ' ถูกขับออกจากหมู่บ้านในวันนี้ ไม่มีสิทธิ์โหวตและไม่ถูกโหวต');
   checkEnd(r);
 }
 function shoot(r, target) {
@@ -368,6 +529,15 @@ function shoot(r, target) {
     kill(r, target, 'shot');
     pushNews(r, nameOf(r, hid) + ' ยิงพา ' + nameOf(r, target) + ' ไปด้วย');
   } else pushNews(r, nameOf(r, hid) + ' ไม่ได้ยิงใคร');
+  checkEnd(r);
+}
+
+/* Vampire bites are slow: the bitten die when the day's vote concludes, or when the day ends without one. */
+function applyBites(r) {
+  const ids = Object.keys(r.sec.bitten);
+  r.sec.bitten = {};
+  const died = ids.filter((id) => kill(r, id, 'bite'));
+  if (died.length) pushNews(r, died.map((d) => nameOf(r, d)).join(' และ ') + ' ถูกแวมไพร์กัดและสิ้นใจ');
   checkEnd(r);
 }
 
@@ -381,6 +551,7 @@ function failVote(r, why) {
   r.stats.failedVotes += 1;
   pushNews(r, 'โหวตไม่ผ่าน · ' + why + ' · ไม่มีใครตาย');
   r.vote = null; r.phase = 'day'; r.timerEnd = 0;
+  applyBites(r);
 }
 function startDefense(r, who, defFor) {
   const q = r.vote;
@@ -390,12 +561,13 @@ function startDefense(r, who, defFor) {
 function startConfirm(r) {
   const q = r.vote;
   q.stage = 'confirm'; q.confirm = {}; r.phase = 'confirm'; r.timerEnd = 0;
-  q.real = alive(r).filter((id) => id !== q.accused && q.ballots[id] === q.accused);
+  q.real = voters(r).filter((id) => id !== q.accused && q.ballots[id] === q.accused);
 }
 function closeBallot(r) {
-  const q = r.vote, n = alive(r).length;
+  const q = r.vote, n = voters(r).length;
   const { t, skip } = ballotTally(r);
   r.lastTally = { t, skip, attempt: q.attempt };
+  lg(r, 'd', 'ผลโหวตรอบ ' + q.attempt + ': ' + voters(r).map((id) => nameOf(r, id) + '→' + (q.ballots[id] === 'skip' ? 'งดออกเสียง' : q.ballots[id] ? nameOf(r, q.ballots[id]) : 'ไม่ได้โหวต')).join(', '));
   const ids = Object.keys(t);
   let max = 0; ids.forEach((k) => { if (t[k] > max) max = t[k]; });
   if (!ids.length) return failVote(r, 'ไม่มีใครถูกโหวต');
@@ -423,13 +595,15 @@ function afterDefense(r) {
     q.stage = 'ballot'; q.attempt = 2; q.ballots = {}; q.defFor = null; q.defenders = []; r.phase = 'vote'; r.timerEnd = 0;
   } else startConfirm(r);
 }
-function resolveConfirm(r) {
+function resolveConfirm(r) { resolveConfirmCore(r); if (!r.winner) applyBites(r); }
+function resolveConfirmCore(r) {
   const q = r.vote, acc = q.accused;
   let killW = 0, realW = 0, pk = 0, ps = 0;
   confirmEligible(r).forEach((id) => { const c = q.confirm[id]; if (c === 'kill') pk++; else if (c === 'spare') ps++; });
   q.real.forEach((id) => { const w = weight(r, id); realW += w; if (q.confirm[id] !== 'spare') killW += w; });
   const exec = killW * 2 > realW;
   r.lastVote = { accused: acc, kill: pk, spare: ps, executed: exec };
+  lg(r, 'd', 'ยืนยันผล ' + nameOf(r, acc) + ': ' + confirmEligible(r).map((id) => nameOf(r, id) + (q.real.includes(id) ? '*' : '') + ':' + (q.confirm[id] === 'kill' ? 'ประหาร' : q.confirm[id] === 'spare' ? 'ไว้ชีวิต' : 'ไม่กด')).join(', ') + ' (* = คนที่โหวตจริง)');
   r.vote = null; r.timerEnd = 0;
   const head = 'ยืนยัน ประหาร ' + pk + ' · ไว้ชีวิต ' + ps + ' · ';
   if (!exec) {
@@ -441,12 +615,12 @@ function resolveConfirm(r) {
   const role = roleOf(r, acc);
   if (role === 'prince' && !r.sec.princeUsed[acc]) {
     r.sec.princeUsed[acc] = true; r.revealed[acc] = 'prince';
-    pushNews(r, head + nameOf(r, acc) + ' คือเจ้าชาย (Prince)! เปิดตัวและรอดชีวิตจากการโหวตครั้งนี้');
+    pushNews(r, head + nameOf(r, acc) + ' คือ ' + rn('prince') + ' เปิดตัวและรอดชีวิตจากการโหวตครั้งนี้');
     return;
   }
   kill(r, acc, 'vote');
   pushNews(r, head + nameOf(r, acc) + ' ถูกประหาร');
-  if (role === 'tanner') return endGame(r, 'tanner', acc);
+  if (role === 'tanner' && teamOf(r, acc) === 'tanner') return endGame(r, 'tanner', acc);
   checkEnd(r);
 }
 function resetRoom(r) {
@@ -455,7 +629,7 @@ function resetRoom(r) {
   Object.values(r.people).forEach((p) => { p.ready = false; });
 }
 
-const MOD_ONLY = new Set(['cfg', 'auto', 'opt', 'kick', 'transfer', 'start', 'night', 'dawn', 'timer', 'openvote', 'closevote', 'defensedone', 'closeconfirm', 'abortvote', 'noexec', 'reset']);
+const MOD_ONLY = new Set(['cfg', 'auto', 'opt', 'kick', 'transfer', 'start', 'night', 'dawn', 'timer', 'openvote', 'closevote', 'defensedone', 'closeconfirm', 'abortvote', 'noexec', 'recall', 'masonflag', 'reset']);
 const NO = 'ทำรายการนี้ไม่ได้ในตอนนี้';
 const okAlive = (r, x) => !!x && alive(r).includes(x);
 
@@ -518,7 +692,7 @@ function act(r, me, b) {
         n.acts[me.id] = { targets: ts, done: true };
         lockVictims(r); return null;
       }
-      if (!NIGHT_VILLAGE.includes(role)) return NO;
+      if (!actors(r).includes(me.id)) return NO;
       if (actDone(r, me.id)) return 'คุณทำไปแล้วในคืนนี้';
       if (role === 'seer' || role === 'mystic') {
         if (!okAlive(r, tg) || tg === me.id) return 'เลือกไม่ถูกต้อง';
@@ -536,7 +710,46 @@ function act(r, me, b) {
         if (sv && (!pot.heal || !(n.victims || []).includes(sv))) return 'ใช้ยาชุบชีวิตไม่ได้';
         if (tg && (!pot.poison || !okAlive(r, tg) || tg === me.id)) return 'ใช้ยาพิษไม่ได้';
         n.acts[me.id] = { save: sv, poison: tg, done: true };
+      } else if (role === 'mason') {
+        n.acts[me.id] = r.round === 1 ? { done: true } : { punish: !!b.punish, done: true };
+      } else if (role === 'oldhag' || role === 'cultleader') {
+        if (tg && (!okAlive(r, tg) || tg === me.id)) return 'เลือกไม่ถูกต้อง';
+        n.acts[me.id] = { target: tg, done: true };
+      } else if (role === 'vampire') {
+        if (tg && (!okAlive(r, tg) || teamOf(r, tg) === 'vampire')) return 'เลือกไม่ถูกต้อง กัดพวกเดียวกันไม่ได้';
+        n.acts[me.id] = { target: tg, done: true };
+      } else if (role === 'cupid') {
+        const ts = Array.isArray(b.targets) ? Array.from(new Set(b.targets)) : [];
+        if (ts.length !== 2 || !ts.every((x) => okAlive(r, x))) return 'ต้องเลือกคู่รัก 2 คนที่ต่างกัน';
+        n.acts[me.id] = { targets: ts, done: true };
+      } else if (role === 'doppelganger') {
+        if (!okAlive(r, tg) || tg === me.id) return 'เลือกไม่ถูกต้อง';
+        n.acts[me.id] = { target: tg, done: true };
       }
+      return null;
+    }
+    case 'ack':
+      if (!(r.sec.alerts[me.id] || []).length) return NO;
+      r.sec.alerts[me.id].shift(); return null;
+    case 'recall':
+      if ((r.phase !== 'day' && r.phase !== 'dusk') || !r.expelled.length) return NO;
+      r.recalled = true; pushNews(r, 'Moderator เรียก ' + nameOf(r, r.expelled[0]) + ' กลับเข้าหมู่บ้าน (ยังโหวตไม่ได้ในวันนี้)'); return null;
+    case 'masonflag': {
+      if (r.phase !== 'day' && r.phase !== 'dusk') return NO;
+      if (!b.id) { r.sec.flag = null; return null; }
+      if (!okAlive(r, b.id) || roleOf(r, b.id) === 'mason') return 'เลือกไม่ถูกต้อง';
+      if (!alive(r).some((x) => roleOf(r, x) === 'mason')) return 'ไม่มี Mason ที่ยังมีชีวิต';
+      r.sec.flag = { target: b.id, round: r.round };
+      lg(r, 'd', 'Moderator ตัดสินว่า ' + nameOf(r, b.id) + ' ละเมิดกฎ Mason (รอ Mason ตัดสินในคืนถัดไป)'); return null;
+    }
+    case 'ghostsign': {
+      if (r.phase !== 'day' || !r.dead.includes(me.id) || roleOf(r, me.id) !== 'ghost') return NO;
+      if (r.sec.ghostSent[me.id] === r.round) return 'วันนี้ส่งสัญญาณไปแล้ว';
+      if (ghostLeft(r, me.id) <= 0) return 'โควตาสัญญาณหมดแล้ว';
+      const e = signError(r, b); if (e) return e;
+      r.signs.push({ r: r.round, kind: b.kind, target: b.kind === 'point' ? b.target : null, val: b.kind === 'point' ? null : b.val });
+      r.sec.ghostSent[me.id] = r.round; r.sec.ghostUsed[me.id] = (r.sec.ghostUsed[me.id] || 0) + 1;
+      pushNews(r, b.kind === 'point' ? 'ผีชี้ไปที่ ' + nameOf(r, b.target) : b.kind === 'team' ? 'ผีชูสัญลักษณ์ ' + SIGN_TXT[b.val] : 'ผีตอบ “' + SIGN_TXT[b.val] + '”');
       return null;
     }
     case 'dawn': {
@@ -554,13 +767,14 @@ function act(r, me, b) {
       openVote(r); return null;
     case 'noexec':
       if (r.phase !== 'day' || pend) return NO;
-      pushNews(r, 'วันนี้ไม่มีใครถูกประหาร'); r.phase = 'dusk'; r.timerEnd = 0; return null;
+      pushNews(r, 'วันนี้ไม่มีใครถูกประหาร'); r.phase = 'dusk'; r.timerEnd = 0; applyBites(r); return null;
     case 'vote': {
       if (r.phase !== 'vote' || !r.vote || !alive(r).includes(me.id)) return NO;
+      if (r.expelled.includes(me.id)) return 'คุณถูกขับออกจากหมู่บ้านวันนี้ โหวตไม่ได้';
       const tg = b.target, q = r.vote;
       if (tg === 'skip') {
         if (roleOf(r, me.id) === 'idiot') return 'คนโง่ต้องเลือกโหวตให้ใครสักคน';
-      } else if (!okAlive(r, tg) || tg === me.id || (q.cands && !q.cands.includes(tg))) return 'เลือกไม่ถูกต้อง';
+      } else if (!okAlive(r, tg) || r.expelled.includes(tg) || tg === me.id || (q.cands && !q.cands.includes(tg))) return 'เลือกไม่ถูกต้อง';
       q.ballots[me.id] = tg; return null;
     }
     case 'closevote': {

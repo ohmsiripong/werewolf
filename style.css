@@ -105,3 +105,8 @@ details.sub summary{cursor:pointer;color:var(--dim);min-height:36px;display:flex
 .panel.secret{border-color:var(--gold)}
 .btn.on{outline:3px solid var(--gold)}
 .step button:disabled{opacity:.35}
+.tm.vampire{background:#5a1428;color:#ffb0b8}.tm.cult{background:#3a1a5a;color:#e0c0ff}
+.letters{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.lt{min-width:38px;padding:6px 10px;text-align:center;font-size:22px;font-weight:700;border-radius:10px;background:rgba(255,255,255,.1)}
+#ghostInput{width:64px;font-size:22px;text-align:center;padding:8px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.25);color:inherit}
+.panel.alert{border:2px solid #f0b34a;background:rgba(240,179,74,.12)}.panel.out{border:2px solid #6fbf8f}
+details.rcp{margin:6px 0}details.rcp summary{cursor:pointer;font-weight:700;padding:6px 0}

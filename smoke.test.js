@@ -298,6 +298,205 @@ const V = 'villager', W = 'wolf';
     assert.strictEqual(g.r.winner, 'wolf');
   });
 
+  await t('cursed survives a wolf attack and turns wolf next night', async () => {
+    const g = await game([W, 'cursed', V, V, V, V]);
+    await g.night();
+    await g.ok(g.p(1), { type: 'nightact', targets: [g.id(2)] });
+    await g.dawn();
+    assert.ok(!g.r.dead.length, 'cursed must not die');
+    assert.strictEqual(g.r.roles[g.id(2)].role, 'cursed');
+    assert.ok(view(g.r, g.r.people[g.id(2)]).myNotices.length);
+    await g.ok(g.mod, { type: 'noexec' }); await g.night();
+    assert.strictEqual(g.r.roles[g.id(2)].role, 'wolf');
+    assert.ok(g.r.roles[g.id(1)].mates.includes(g.id(2)));
+  });
+
+  await t('cupid: lovers die together and learn each other', async () => {
+    const g = await game([W, 'cupid', V, V, V, V, V]);
+    await g.night();
+    await g.bad(g.p(2), { type: 'nightact', targets: [g.id(3), g.id(3)] });
+    await g.ok(g.p(2), { type: 'nightact', targets: [g.id(3), g.id(4)] });
+    await g.ok(g.p(1), { type: 'nightact', targets: [g.id(3)] });
+    await g.dawn();
+    assert.ok(g.r.dead.includes(g.id(3)) && g.r.dead.includes(g.id(4)), 'heartbreak');
+    assert.strictEqual(view(g.r, g.r.people[g.id(4)]).myLover, g.id(3));
+  });
+
+  await t('cupid acts only on the first night', async () => {
+    const g = await game([W, 'cupid', V, V, V, V]);
+    await g.night(); await g.dawn(); await g.ok(g.mod, { type: 'noexec' }); await g.night();
+    await g.bad(g.p(2), { type: 'nightact', targets: [g.id(3), g.id(4)] });
+  });
+
+  await t('mixed lovers win when they are the last two alive', async () => {
+    const g = await game([W, 'cupid', V, V, V, V]);
+    g.r.dead.push(g.id(4), g.id(5), g.id(6));
+    await g.night();
+    await g.ok(g.p(2), { type: 'nightact', targets: [g.id(1), g.id(3)] });
+    await g.ok(g.p(1), { type: 'nightact', targets: [g.id(2)] });
+    await g.dawn();
+    assert.strictEqual(g.r.winner, 'lovers');
+    assert.deepStrictEqual(g.r.winners.slice().sort(), [g.id(1), g.id(3)].sort());
+  });
+
+  await t('old hag: expelled player cannot vote or be voted on, and is not counted', async () => {
+    const g = await game([W, 'oldhag', V, V, V, V]);
+    await g.night();
+    await g.ok(g.p(2), { type: 'nightact', target: g.id(3) });
+    await g.ok(g.p(1), { type: 'nightact', targets: [g.id(4)] });
+    await g.dawn();
+    assert.deepStrictEqual(g.r.expelled, [g.id(3)]);
+    await g.ok(g.mod, { type: 'openvote' });
+    await g.bad(g.p(3), { type: 'vote', target: g.id(1) }, 'ขับออก');
+    await g.bad(g.p(5), { type: 'vote', target: g.id(3) });
+    assert.strictEqual(view(g.r, g.r.people[g.id(5)]).vote.voters, 4); // 6 alive - 1 dead - 1 expelled
+    await g.ok(g.p(5), { type: 'vote', target: g.id(1) });
+  });
+
+  await t('doppelganger assumes the role of the player it copied', async () => {
+    const g = await game([W, 'doppelganger', 'seer', V, V, V]);
+    await g.night();
+    await g.ok(g.p(2), { type: 'nightact', target: g.id(3) });
+    await g.ok(g.p(1), { type: 'nightact', targets: [g.id(3)] });
+    await g.dawn();
+    assert.ok(g.r.dead.includes(g.id(3)));
+    assert.strictEqual(g.r.roles[g.id(2)].role, 'seer');
+    assert.strictEqual(g.r.roles[g.id(2)].was, 'doppelganger');
+  });
+
+  await t('drunk: deck has one extra card, hidden role is taken on night 3', async () => {
+    const m = await post('/api/create', { name: 'M' });
+    const r = rooms[m.j.code];
+    for (let i = 0; i < 5; i++) await post('/api/join', { code: m.j.code, name: 'x' + i });
+    r.cfg.counts = { wolf: 1, drunk: 1, seer: 1 };
+    const a = (b) => post('/api/act', Object.assign({ code: m.j.code, token: r.people[r.mod].token }, b)).then((x) => x.j);
+    assert.ok((await a({ type: 'start' })).ok);
+    const dealt = r.order.map((id) => r.roles[id].role);
+    assert.strictEqual(dealt.length, 5);
+    assert.strictEqual(dealt.filter((k) => k === 'drunk').length, 1);
+    assert.ok(r.sec.hidden && r.sec.hidden !== 'drunk');
+    assert.ok(dealt.includes('wolf') || r.sec.hidden !== 'wolf');
+    const all = dealt.concat(r.sec.hidden); // 6 cards for 5 players
+    assert.strictEqual(all.length, 6);
+    const g = await game([W, 'drunk', V, V, V, V]);
+    g.r.sec.hidden = 'wolf';
+    for (let i = 0; i < 2; i++) { await g.night(); await g.dawn(); await g.ok(g.mod, { type: 'noexec' }); }
+    assert.strictEqual(g.r.roles[g.id(2)].role, 'drunk');
+    await g.night();
+    assert.strictEqual(g.r.roles[g.id(2)].role, 'wolf');
+    assert.strictEqual(g.r.roles[g.id(2)].was, 'drunk');
+    assert.ok(view(g.r, g.r.people[g.id(2)]).myAlert);
+  });
+
+  await t('ghost: dead from the start, sees roles, one sign a day, quota of 4', async () => {
+    const g = await game([W, 'ghost', V, V, V, V]);
+    g.r.dead.push(g.id(2));
+    await g.night(); await g.dawn();
+    const gv = view(g.r, g.r.people[g.id(2)]);
+    assert.ok(gv.ghost && gv.ghost.canSend && gv.ghost.roles[g.id(1)] === 'wolf');
+    assert.ok(!view(g.r, g.r.people[g.id(3)]).ghost);
+    await g.bad(g.p(3), { type: 'ghostsign', kind: 'point', target: g.id(1) });
+    await g.bad(g.p(2), { type: 'ghostsign', kind: 'team', val: 'zzz' });
+    await g.ok(g.p(2), { type: 'ghostsign', kind: 'point', target: g.id(1) });
+    assert.strictEqual(g.r.signs.length, 1);
+    await g.bad(g.p(2), { type: 'ghostsign', kind: 'answer', val: 'yes' }, 'ไปแล้ว');
+    g.r.sec.ghostUsed[g.id(2)] = 4; g.r.sec.ghostSent[g.id(2)] = 0;
+    await g.bad(g.p(2), { type: 'ghostsign', kind: 'answer', val: 'yes' }, 'โควตา');
+  });
+
+  await t('vampire bite kills at the end of the day, not at dawn', async () => {
+    const g = await game([W, 'vampire', V, V, V, V]);
+    await g.night();
+    await g.bad(g.p(2), { type: 'nightact', target: g.id(2) });
+    await g.ok(g.p(2), { type: 'nightact', target: g.id(3) });
+    await g.ok(g.p(1), { type: 'nightact', targets: [g.id(4)] });
+    await g.dawn();
+    assert.deepStrictEqual(g.r.dead, [g.id(4)]);
+    await g.ok(g.mod, { type: 'noexec' });
+    assert.ok(g.r.dead.includes(g.id(3)), 'bitten player dies when the day ends');
+  });
+
+  await t('cult leader recruits villagers; wolves resist; cult wins when everyone alive is a cultist', async () => {
+    const g = await game([W, 'cultleader', V, V, V]);
+    g.r.dead.push(g.id(1), g.id(4)); g.r.sec.team[g.id(3)] = 'cult';
+    await g.night();
+    await g.ok(g.p(2), { type: 'nightact', target: g.id(5) });
+    await g.dawn();
+    assert.strictEqual(g.r.winner, 'cult');
+    const g2 = await game([W, 'cultleader', V, V, V, V]);
+    await g2.night();
+    await g2.ok(g2.p(2), { type: 'nightact', target: g2.id(1) });
+    await g2.dawn();
+    assert.notStrictEqual(g2.r.sec.team[g2.id(1)], 'cult');
+    assert.ok(view(g2.r, g2.r.people[g2.id(2)]).myNotices.some((x) => x.t.includes('ล้มเหลว')));
+  });
+
+  await t('vampires win at parity and beat wolves', async () => {
+    const g = await game([W, 'vampire', V, V]);
+    g.r.dead.push(g.id(4));
+    await g.night();
+    await g.ok(g.p(1), { type: 'nightact', targets: [g.id(3)] });
+    await g.dawn();
+    // 1 wolf + 1 vampire left of 2 alive: both at parity, vampire has priority
+    assert.strictEqual(g.r.winner, 'vampire');
+  });
+
+  await t('mason: wake on night 1, moderator flags, masons punish, punished side loses', async () => {
+    const g = await game([W, 'mason', 'mason', V, V, V, V]);
+    await g.night();
+    await g.ok(g.p(2), { type: 'nightact' }); await g.ok(g.p(3), { type: 'nightact' });
+    await g.ok(g.p(1), { type: 'nightact', targets: [g.id(7)] });
+    await g.ok(g.mod, { type: 'dawn' });
+    await g.bad(g.p(2), { type: 'masonflag', id: g.id(4) }, 'Moderator');
+    await g.bad(g.mod, { type: 'masonflag', id: g.id(2) });
+    await g.ok(g.mod, { type: 'masonflag', id: g.id(4) });
+    await g.ok(g.mod, { type: 'noexec' }); await g.night();
+    assert.strictEqual(view(g.r, g.r.people[g.id(2)]).myNight.flag, g.id(4));
+    await g.ok(g.p(2), { type: 'nightact', punish: true }); await g.ok(g.p(3), { type: 'nightact', punish: false });
+    await g.ok(g.p(1), { type: 'nightact', targets: [g.id(5)] });
+    await g.ok(g.mod, { type: 'dawn' });
+    assert.ok(g.r.dead.includes(g.id(4)) && g.r.sec.punished.includes(g.id(4)));
+    assert.ok(!g.r.sec.flag);
+  });
+
+  await t('punished player never counts as a winner', async () => {
+    const g = await game([W, 'mason', 'mason', V]);
+    g.r.sec.punished.push(g.id(4));
+    await g.night(); g.r.dead.push(g.id(1));
+    await g.ok(g.p(2), { type: 'nightact' }); await g.ok(g.p(3), { type: 'nightact' });
+    await g.dawn();
+    assert.strictEqual(g.r.winner, 'village');
+    assert.ok(!g.r.winners.includes(g.id(4)));
+  });
+
+  await t('recap log is built and shown only after the game ends; alerts need an ack', async () => {
+    const g = await game([W, 'cursed', V, V, V, V]);
+    await g.night();
+    await g.ok(g.p(1), { type: 'nightact', targets: [g.id(2)] });
+    await g.dawn();
+    const me = g.r.people[g.id(2)];
+    assert.ok(view(g.r, me).myAlert, 'cursed gets a full-screen alert');
+    await g.ok(g.p(2), { type: 'ack' });
+    assert.ok(!view(g.r, me).myAlert);
+    assert.ok(!view(g.r, me).recap, 'no recap during the game');
+    assert.ok(g.r.sec.log.some((x) => x.k === 'n' && x.t.includes('เลือกเหยื่อ')));
+    g.r.phase = 'ended'; g.r.winner = 'village';
+    assert.ok(view(g.r, me).recap.length > 3);
+  });
+
+  await t('old hag recall: moderator brings the expelled player back but voting stays blocked', async () => {
+    const g = await game([W, 'oldhag', V, V, V, V]);
+    await g.night();
+    await g.ok(g.p(2), { type: 'nightact', target: g.id(3) });
+    await g.dawn();
+    assert.strictEqual(g.r.recalled, false);
+    await g.bad(g.p(3), { type: 'recall' });
+    await g.ok(g.mod, { type: 'recall' });
+    assert.strictEqual(g.r.recalled, true);
+    await g.ok(g.mod, { type: 'openvote' });
+    await g.bad(g.p(3), { type: 'vote', target: g.id(1) }, 'ขับออก');
+  });
+
   await t('mason requires 0, 2 or 3', async () => {
     const m = await post('/api/create', { name: 'M' });
     const r = rooms[m.j.code];
