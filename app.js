@@ -89,7 +89,7 @@ var ROLES = {
   minion: { th: 'สมุนหมาป่า', en: 'MINION', team: 'wolf', hue: '#b04a4a', art: artMinion,
     abil: ['คุณรู้ว่าใครเป็นฝ่ายหมาป่า แต่หมาป่าไม่รู้ว่าคุณคือสมุน', 'คุณไม่ตื่นกลางคืน และไม่นับเป็นหมาป่าตอนนับจำนวน', 'ชนะเมื่อฝั่งหมาป่าชนะ ถ้าหมาป่าตายหมด คุณแพ้ด้วย'], tip: 'ใช้ที่ที่หมาป่าไม่รู้ตัวคุณ ช่วยแบบแนบเนียน' },
   vampire: { th: 'แวมไพร์', en: 'VAMPIRE', team: 'vampire', hue: '#c0303a', art: artVampire,
-    abil: ['ทุกคืน เลือกกัดผู้เล่น 1 คน คนที่ถูกกัดจะตายเมื่อการโหวตของวันนั้นจบ หรือเมื่อจบวันโดยไม่โหวต', 'รู้ว่าใครเป็นแวมไพร์ด้วยกัน กัดพวกเดียวกันไม่ได้', 'บอดี้การ์ดและยาชุบชีวิตกันการกัดไม่ได้', 'ชนะเมื่อแวมไพร์มีจำนวนไม่น้อยกว่าคนที่เหลือ'], tip: 'การกัดไม่ได้ตายทันที ใช้ช่วงเวลานั้นเนียนตัวให้ดี' },
+    abil: ['ทุกคืน เลือกกัดผู้เล่น 1 คน คนที่ถูกกัดจะตายเมื่อการโหวตของวันนั้นจบ หรือเมื่อจบวันโดยไม่โหวต', 'รู้ว่าใครเป็นแวมไพร์ด้วยกัน กัดพวกเดียวกันไม่ได้', 'บอดี้การ์ดและยาชุบชีวิตกันการกัดไม่ได้', 'หมาป่ากัดคุณไม่ตาย คุณทนเขี้ยวหมาป่าได้ตลอดเกม (แต่ตายจากการโหวต ยาพิษ ฯลฯ ได้)', 'ชนะเมื่อแวมไพร์มีจำนวนไม่น้อยกว่าคนที่เหลือ'], tip: 'การกัดไม่ได้ตายทันที ใช้ช่วงเวลานั้นเนียนตัวให้ดี' },
   cultleader: { th: 'ผู้นำลัทธิ', en: 'CULT LEADER', team: 'cult', hue: '#b074ff', art: artCult,
     abil: ['ทุกคืน เลือกผู้เล่น 1 คนเพื่อชักชวนเข้าลัทธิ', 'คนที่ถูกชักชวนจะรู้ตัวตอนเช้า และรู้ว่าใครเป็นสมาชิกลัทธิ แต่ยังคงบทบาทและพลังเดิม', 'ฝั่งหมาป่าและแวมไพร์ไม่ยอมเข้าลัทธิ คุณจะรู้ว่าล้มเหลว', 'ชนะเมื่อทุกคนที่ยังมีชีวิตเป็นสมาชิกลัทธิ'], tip: 'ชักชวนคนที่มีพลัง แล้วค่อยๆ ควบคุมโต๊ะ' },
   tanner: { th: 'ช่างฟอกหนัง', en: 'TANNER', team: 'tanner', hue: '#c08a50', art: artTanner,
@@ -107,7 +107,7 @@ var MAXC = { wolf: 12, mason: 3, vampire: 3 };
 var V = null, PL = {}, RL = {}, SEC = null;
 var creds = null, code = '', es = null, offset = 0, conn = 'idle', landMsg = '';
 var POWER = { villager: 1, seer: 7, mystic: 9, apprentice: 4, bodyguard: 3, witch: 4, hunter: 3, mason: 2, lycan: -1, diseased: 3, prince: 3, idiot: 1, mayor: 2, toughguy: 3, spellcaster: 3,
-  cursed: -2, cupid: 0, oldhag: 3, doppelganger: 1, drunk: 1, ghost: 2, wolf: -6, wolfcub: -8, wolfman: -7, minion: -3, vampire: -7, cultleader: -7, tanner: -2 };
+  cursed: -2, cupid: 0, oldhag: 3, doppelganger: 1, drunk: 1, ghost: 2, wolf: -6, wolfcub: -8, wolfman: -7, minion: -3, vampire: -9, cultleader: -7, tanner: -2 };
 var TABS = [['village', '🏡', 'ชาวบ้าน'], ['wolf', '🐺', 'หมาป่า'], ['vampire', '🩸', 'แวมไพร์'], ['cult', '🔮', 'ลัทธิ'], ['free', '⭐', 'อิสระ']];
 var nightOpen = false, nightTimer = null, ghostShow = false, ghostTimer = null, prevAnn = null, annTimer = null, endAnim = false;
 var lobbyTab = 'village', evSeen = -1, evAnimated = -1, fxUntil = 0, prevPhase = null, fxOn = true;
@@ -354,8 +354,8 @@ function playEndFx(w) {
   try { if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return; } catch (e) { /* ignore */ }
   var old = $('endfx'); if (old) old.remove();
   var d = document.createElement('div');
-  d.id = 'endfx'; d.className = 'endfx w-' + w;
-  d.innerHTML = '<div class="ef-count"><span>3</span><span>2</span><span>1</span></div><div class="ef-scene">' + endScene(w) + '</div><div class="ef-title"><small>ผู้ชนะคือ</small><h1>' + esc(WINTH[w] || 'จบเกม') + '</h1></div>';
+  d.id = 'endfx'; d.className = 'endfx';
+  d.innerHTML = '<div class="ef-wait">ผลการตัดสินกำลังจะมาแล้ว…</div><div class="ef-count"><span>3</span><span>2</span><span>1</span></div><div class="ef-scene w-' + w + '">' + endScene(w) + '</div><div class="ef-flash"></div><div class="ef-title"><small>ผู้ชนะคือ</small><h1>' + esc(WINTH[w] || 'จบเกม') + '</h1></div>';
   d.onclick = function () { d.remove(); };
   document.body.appendChild(d);
   fxUntil = Date.now() + 6300;

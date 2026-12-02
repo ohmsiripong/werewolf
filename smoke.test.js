@@ -107,6 +107,14 @@ const V = 'villager', W = 'wolf';
     assert.ok(g.r.dead.includes(g.id(2)) && g.r.dead.includes(g.id(3)));
   });
 
+  await t('wolf attack does not kill a vampire', async () => {
+    const g = await game([W, 'vampire', V, V, V, V, V]);
+    await g.night();
+    await g.ok(g.p(1), { type: 'nightact', targets: [g.id(2)] });
+    await g.dawn();
+    assert.ok(!g.r.dead.includes(g.id(2)));
+  });
+
   await t('diseased blocks the next wolf kill', async () => {
     const g = await game([W, 'diseased', V, V, V, V, V]);
     await g.night();
